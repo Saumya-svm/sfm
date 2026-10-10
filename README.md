@@ -8,3 +8,4 @@ This repository contains the **sfm** project.
 
 ## Conceptual Resources
 
+- [Foundations of Computer Vision](https://visionbook.mit.edu/) — Antonio Torralba, Phillip Isola, William T. Freeman (MIT Press, 2024)
