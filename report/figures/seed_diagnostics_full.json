@@ -1,0 +1,150 @@
+{
+ "seed_pair": [
+  26,
+  27
+ ],
+ "quality": 908.5964527051239,
+ "n_matches": 2485,
+ "n_tracked_matches": 2255,
+ "n_essential_inliers": 2444,
+ "n_refined_inliers": 2466,
+ "n_triangulated": 2241,
+ "n_after_cheirality": 2240,
+ "n_after_reprojection": 2240,
+ "n_points": 2194,
+ "homography_ratio": 0.6921529175050302,
+ "homography_spread": 0.13159325973592995,
+ "reprojection_error_px": {
+  "mean": 0.06996274328840685,
+  "median": 0.04036721185800078,
+  "p95": 0.2500993930792075,
+  "max": 0.7155866172568258
+ },
+ "triangulation_angle_deg": {
+  "mean": 6.467042516272906,
+  "median": 6.489974662179456,
+  "p95": 7.95386983761664,
+  "max": 11.551605946550678
+ },
+ "reprojection_errors_px": "[0.00275047 0.05625353 0.03652075 ... 0.0028905  0.07807301 0.0231392 ]",
+ "cycle_rotation_error_deg": 0.28723720312496315,
+ "view_inlier_ratios": [
+  0.9877717391304348,
+  0.9573070607553367,
+  0.9724409448818898
+ ],
+ "median_view_inlier_ratio": 0.9724409448818898,
+ "n_rejected_by_other_views": 46,
+ "attempts": [
+  {
+   "pair": [
+    8,
+    9
+   ],
+   "score": 2302.043246573431,
+   "homography_ratio": 0.7734317343173431,
+   "homography_spread": 0.09268976814177665,
+   "quality": 742.2398956050846,
+   "failure": null
+  },
+  {
+   "pair": [
+    26,
+    27
+   ],
+   "score": 2255.0,
+   "homography_ratio": 0.6921529175050302,
+   "homography_spread": 0.13159325973592995,
+   "quality": 908.5964527051239,
+   "failure": null
+  },
+  {
+   "pair": [
+    35,
+    36
+   ],
+   "score": 1778.0,
+   "homography_ratio": 0.6902607770090473,
+   "homography_spread": 0.14420581817812628,
+   "quality": 827.845830605793,
+   "failure": null
+  },
+  {
+   "pair": [
+    2,
+    3
+   ],
+   "score": 1698.4384597921962,
+   "homography_ratio": 0.7889145496535797,
+   "homography_spread": 0.08936438668749969,
+   "quality": 542.1447750565948,
+   "failure": null
+  },
+  {
+   "pair": [
+    28,
+    29
+   ],
+   "score": 1675.0,
+   "homography_ratio": 0.5730400451212634,
+   "homography_spread": 0.10374345969035859,
+   "quality": null,
+   "failure": "median triangulation angle 2.71 deg is too small"
+  },
+  {
+   "pair": [
+    3,
+    4
+   ],
+   "score": 1658.0,
+   "homography_ratio": 0.7979328165374677,
+   "homography_spread": 0.10727644320249707,
+   "quality": 591.0129235584425,
+   "failure": null
+  },
+  {
+   "pair": [
+    5,
+    6
+   ],
+   "score": 1642.286722192737,
+   "homography_ratio": 0.7803442028985508,
+   "homography_spread": 0.08169312768916559,
+   "quality": 478.5072167101801,
+   "failure": null
+  },
+  {
+   "pair": [
+    34,
+    35
+   ],
+   "score": 1619.0,
+   "homography_ratio": 0.7147024504084014,
+   "homography_spread": 0.15616484410660425,
+   "quality": 774.85828801906,
+   "failure": null
+  },
+  {
+   "pair": [
+    6,
+    7
+   ],
+   "score": 1555.0,
+   "homography_ratio": 0.8362930077691454,
+   "homography_spread": 0.13588084031815884,
+   "quality": 712.3365723658067,
+   "failure": null
+  },
+  {
+   "pair": [
+    0,
+    1
+   ],
+   "score": 1512.0,
+   "homography_ratio": 0.8424657534246576,
+   "homography_spread": 0.11510327647913032,
+   "quality": 555.1736089668515,
+   "failure": null
+  }
+ ]
+}
