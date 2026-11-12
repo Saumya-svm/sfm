@@ -1,4 +1,4 @@
-"""Figures and point-cloud export for Person C's reconstruction (for the report)."""
+"""Figures and point-cloud export for the incremental reconstruction (for the report)."""
 
 import os
 
@@ -96,7 +96,7 @@ def plot_growth(logs, path):
     x = [s["step"] for s in steps]
     fig, ax_cams = plt.subplots(figsize=(8, 4.5))
     ax_cams.plot(x, [s["n_registered"] for s in steps], "o-", color=CAMERA_COLOR, markersize=3)
-    ax_cams.set_xlabel("step (0 = Person B's seed)")
+    ax_cams.set_xlabel("step (0 = seed)")
     ax_cams.set_ylabel("registered cameras", color=CAMERA_COLOR)
     ax_points = ax_cams.twinx()
     ax_points.plot(x, [s["n_points"] for s in steps], "s-", color=POINT_COLOR, markersize=3)
@@ -199,6 +199,88 @@ def save_ply(points3d, path, colors=None):
                 f.write(f"{x:.6f} {y:.6f} {z:.6f} {int(r)} {int(g)} {int(b)}\n")
             else:
                 f.write(f"{x:.6f} {y:.6f} {z:.6f}\n")
+
+
+_VIEWER_HTML = """<!doctype html>
+<html><head><meta charset="utf-8"><title>__TITLE__</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1117; color: #e6e9ee; font: 13px Arial, sans-serif; overflow: hidden; }
+  #scene { display: block; width: 100%; height: 100%; }
+  #info { position: fixed; top: 12px; left: 12px; background: rgba(20,25,33,.85); border: 1px solid #2a3340;
+          border-radius: 8px; padding: 10px 12px; line-height: 1.5; max-width: 320px; }
+  #info b { font-size: 15px; }
+  .k { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+</style></head>
+<body>
+<canvas id="scene"></canvas>
+<div id="info"><b>__TITLE__</b><br>__NPTS__ points, __NCAMS__ cameras<br>
+<span class="k" style="background:#ff8a3d"></span>cameras
+<span class="k" style="background:#4fa3ff;margin-left:8px"></span>seed pair<br>
+Drag to orbit, scroll to zoom, right-drag to pan.<br>Units: seed baseline (scale unknown).</div>
+<script type="application/json" id="data">__DATA__</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x0d1117);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 1000);
+camera.up.set(0, -1, 0);  // world frame = first seed camera: x right, y down, z forward
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+const g = new THREE.BufferGeometry();
+g.setAttribute('position', new THREE.Float32BufferAttribute(D.points, 3));
+g.setAttribute('color', new THREE.Float32BufferAttribute(D.colors, 3));
+scene.add(new THREE.Points(g, new THREE.PointsMaterial({size: D.point_size, vertexColors: true})));
+for (const c of D.cameras) {
+  const geo = new THREE.BufferGeometry().setFromPoints(c.lines.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+  scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({color: c.seed ? 0x4fa3ff : 0xff8a3d})));
+}
+const t = new THREE.Vector3(...D.center);
+camera.position.set(t.x, t.y - D.radius * 0.8, t.z - D.radius * 1.6);
+controls.target.copy(t);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+</script></body></html>
+"""
+
+
+def save_3d_viewer(camera_poses, points3d, path, colors=None, seed_pair=None, title="Reconstruction"):
+    """Write an interactive 3D page (three.js) of the points and cameras; open it in a browser.
+
+    colors: track ID -> RGB 0..255. Coordinates stay in the reconstruction's own frame and
+    scale (the first seed camera's frame, seed baseline = 1). Far outliers are dropped.
+    """
+    import json
+
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    track_ids = list(points3d)
+    points = np.array([points3d[tid] for tid in track_ids], dtype=float).reshape(-1, 3)
+    rgb = np.array([colors.get(tid, (180, 180, 180)) if colors else (180, 180, 180)
+                    for tid in track_ids], dtype=float).reshape(-1, 3) / 255.0
+    center = np.median(points, axis=0) if len(points) else np.zeros(3)
+    if len(points) >= 10:
+        distance = np.linalg.norm(points - center, axis=1)
+        keep = distance <= np.percentile(distance, 99)
+        points, rgb = points[keep], rgb[keep]
+    radius = float(np.percentile(np.linalg.norm(points - center, axis=1), 90)) if len(points) else 1.0
+    size = max(radius * 0.02, 1e-3)
+    seed = set(seed_pair or ())
+    cameras = []
+    for image_id, (R, t) in camera_poses.items():
+        lines = [p for segment in _frustum_lines(R, t, size * 1.5) for p in segment]
+        cameras.append({"seed": image_id in seed, "lines": np.round(lines, 5).tolist()})
+    data = {"points": np.round(points, 5).ravel().tolist(), "colors": np.round(rgb, 3).ravel().tolist(),
+            "cameras": cameras, "center": center.tolist(), "radius": radius, "point_size": size * 0.15}
+    html = (_VIEWER_HTML.replace("__TITLE__", title)
+            .replace("__NPTS__", f"{len(points):,}").replace("__NCAMS__", str(len(camera_poses)))
+            .replace("__DATA__", json.dumps(data)))
+    with open(path, "w") as f:
+        f.write(html)
 
 
 def _save(fig, path):

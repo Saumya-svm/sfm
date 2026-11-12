@@ -2,12 +2,12 @@
 
 This repository contains the **sfm** project.
 
-## Features, Matching and Tracks (Person A)
+## Features, Matching and Tracks
 
-`person_a.py` turns one ETH3D scene into the handoff for Persons B and C:
+`features.py` turns one ETH3D scene into the handoff for the seed and incremental stages:
 
 ```bash
-python3 person_a.py ../data/eth3d/pipes --out ../data/person_A_output
+python3 features.py ../data/eth3d/pipes --out ../data/features_output
 ```
 
 It loads and resizes the images, scales K to match, runs SIFT, matches every image pair (Lowe's ratio test, mutual check, then RANSAC on the essential matrix), and links the matches into multiview tracks with union-find. It also grades the matches against the ETH3D ground-truth poses and saves figures for the report.
@@ -16,8 +16,8 @@ It writes three things to `--out`:
 
 | File | Contents | Who uses it |
 |---|---|---|
-| `<scene>_scale<scale>.pkl` | `K`, `keypoints`, `matches`, `tracks`, `image_names`, `scale` | Persons B and C |
-| `<scene>_scale<scale>_gt_EVAL_ONLY.pkl` | ground-truth poses | evaluation only, never as input to B or C |
+| `<scene>_scale<scale>.pkl` | `K`, `keypoints`, `matches`, `tracks`, `image_names`, `scale` | Seed and incremental stages |
+| `<scene>_scale<scale>_gt_EVAL_ONLY.pkl` | ground-truth poses | evaluation only, never as input to the seed or incremental stages |
 | `figures/<scene>/` | images, keypoints, matches, match graph, tracks, ground-truth error | the report |
 
 Format of the handoff:
@@ -35,16 +35,16 @@ Keypoints are OpenCV's SIFT positions with no pixel-centre offset, and K is scal
 To use the module from Python instead:
 
 ```python
-from person_a import run_person_a
+from features import run_feature_stage
 
-handoff, summary = run_person_a("../data/eth3d/pipes", scale=0.25, out_dir="../data/person_A_output")
+handoff, summary = run_feature_stage("../data/eth3d/pipes", scale=0.25, out_dir="../data/features_output")
 ```
 
 Settings (`N_FEATURES`, `RATIO`, `RANSAC_THRESH_PX`, `MIN_INLIERS`) are at the top of the file. Pipes takes about 30 s, courtyard about 6 minutes.
 
-## Two-View Initialization (Person B)
+## Two-View Initialization
 
-`initialize_seed` in `two_view_init.py` takes Person A's output and returns the seed reconstruction for Person C:
+`initialize_seed` in `two_view_init.py` takes the feature stage's output and returns the seed reconstruction for the incremental stage:
 
 ```python
 from two_view_init import format_report, initialize_seed
@@ -65,7 +65,7 @@ initialize_seed(K, keypoints, matches, tracks, POOR_SEED_CONFIG, seed_pair=(3, 4
 
 Each candidate is checked against other images: its rotation must agree with the rotations through third images, and points that other views contradict are removed.
 
-`eth3d_check.py` runs all of this on a real ETH3D scene. Its matching is a temporary stand-in for Person A's module.
+`eth3d_check.py` runs all of this on a real ETH3D scene. Its matching is a temporary stand-in for the feature module.
 
 `seed_evaluation.py` compares a seed against ground truth: rotation and translation error, point error caused by the pose alone, and distance to a laser scan.
 
@@ -76,17 +76,17 @@ python3 demo_two_view_init.py out.png  # run on a synthetic scene and save a fig
 
 Requires `numpy`, `scipy`, `opencv-python`, and `matplotlib` (demo only).
 
-## Running Persons A and B Together
+## Running the Feature and Seed Stages Together
 
-`run_a_b.py` runs Person A's module and then Person B's `initialize_seed` on one scene, without changing either module:
+`run_front_end.py` runs the feature module and then `initialize_seed` on one scene, without changing either module:
 
 ```bash
-python3 run_a_b.py ../data/eth3d/courtyard --out ../data/person_A_output
-python3 run_a_b.py ../data/eth3d/courtyard --out ../data/person_A_output --reuse   # reuse A's saved handoff
-python3 run_a_b.py ../data/eth3d/pipes --out ../data/person_A_output --scan-dir ../data/eth3d/pipes/dslr_scan_eval
+python3 run_front_end.py ../data/eth3d/courtyard --out ../data/features_output
+python3 run_front_end.py ../data/eth3d/courtyard --out ../data/features_output --reuse   # reuse the saved feature handoff
+python3 run_front_end.py ../data/eth3d/pipes --out ../data/features_output --scan-dir ../data/eth3d/pipes/dslr_scan_eval
 ```
 
-It prints Person A's summary and Person B's report, then grades the seed against the ground truth: rotation and translation error, a third camera registered with PnP, and, with `--scan-dir`, the distance to the laser scan. It saves Person B's output for Person C as `<scene>_scale<scale>_seed.pkl`, holding `seed_pair`, `camera_poses` and `points3d`, and the seed figure as `figures/<scene>/seed.png`.
+It prints the feature stage's summary and the seed stage's report, then grades the seed against the ground truth: rotation and translation error, a third camera registered with PnP, and, with `--scan-dir`, the distance to the laser scan. It saves the seed stage's output for the incremental stage as `<scene>_scale<scale>_seed.pkl`, holding `seed_pair`, `camera_poses` and `points3d`, and the seed figure as `figures/<scene>/seed.png`.
 
 Results with the default settings:
 
@@ -95,9 +95,9 @@ Results with the default settings:
 | pipes | 27 / 91 | 1,819 | (0, 1) | 346 | 0.076° | 0.258° |
 | courtyard | 355 / 703 | 28,329 | (26, 27) | 2,181 | 0.012° | 0.034° |
 
-## Incremental Reconstruction (Person C)
+## Incremental Reconstruction
 
-`incremental_sfm` in `incremental_sfm.py` takes Person A's `K`, `keypoints` and `tracks` and Person B's seed, and registers the remaining images one at a time:
+`incremental_sfm` in `incremental_sfm.py` takes the feature stage's `K`, `keypoints` and `tracks` and the seed, and registers the remaining images one at a time:
 
 ```python
 from incremental_sfm import format_log, incremental_sfm
@@ -119,39 +119,52 @@ A failed image is retried after the map grows, at most 3 times. The loop stops w
 
 `logs` holds the registration order, the PnP correspondences, inliers and reprojection error of each step, the new and rejected points, and the reason each unregistered image failed.
 
-## Running the Full Pipeline (Persons A + B + C)
+## Running the Full Pipeline
 
-`run_pipeline.py` runs the complete incremental SfM pipeline end-to-end on an ETH3D scene (Person A features & tracks → Person B two-view initialization → Person C incremental reconstruction), saves all outputs, and evaluates camera and point accuracy against ETH3D ground truth and aligned laser scans:
+`run_pipeline.py` runs the complete incremental SfM pipeline end-to-end on an ETH3D scene (feature matching and tracks → two-view initialization → the incremental stage incremental reconstruction), saves all outputs, and evaluates camera and point accuracy against ETH3D ground truth and aligned laser scans:
 
 ```bash
 # Full pipeline on courtyard (main scene, 38 images)
 python3 run_pipeline.py ../data/eth3d/courtyard \
-    --out ../data/person_A_output \
+    --out ../data/features_output \
     --scan-dir ../data/eth3d/courtyard/dslr_scan_eval
 
 # Full pipeline on pipes (small scene, 14 images)
 python3 run_pipeline.py ../data/eth3d/pipes \
-    --out ../data/person_A_output \
+    --out ../data/features_output \
     --scan-dir ../data/eth3d/pipes/dslr_scan_eval
 
-# Fast re-runs reusing saved Person A handoff and Person B seed
+# Fast re-runs reusing the saved feature handoff and seed
 python3 run_pipeline.py ../data/eth3d/courtyard \
-    --out ../data/person_A_output \
+    --out ../data/features_output \
     --scan-dir ../data/eth3d/courtyard/dslr_scan_eval \
     --reuse
 
 # Poor-seed experiment (forces a narrow pair)
 python3 run_pipeline.py ../data/eth3d/pipes \
-    --out ../data/person_A_output \
+    --out ../data/features_output \
     --seed-pair 3 4 \
     --poor-seed
 ```
 
+### Viewing the reconstruction in 3D
+
+Add `--view` to any run. At the end, the pipeline writes `results/<scene>/viewer.html` and opens it in your browser: the coloured 3D points and the cameras (seed pair in blue). Drag to orbit, scroll to zoom, right-drag to pan.
+
+```bash
+python3 run_pipeline.py ../data/eth3d/courtyard \
+    --out ../data/features_output \
+    --reuse \
+    --view
+```
+
+If no browser can be opened (for example over SSH), the script prints the path of `viewer.html`; copy the file to your machine and open it in any browser. The page loads three.js from a CDN, so it needs an internet connection. Coordinates are in the reconstruction's own units (seed baseline = 1). For a desktop viewer, open `results/<scene>/points.ply` in MeshLab or CloudCompare.
+
 Outputs written by `run_pipeline.py`:
 - In `--out`:
-  - `<scene>_scale<scale>.pkl`: Person A's handoff (K, keypoints, matches, tracks)
-  - `<scene>_scale<scale>_seed.pkl`: Person B's seed reconstruction
-  - `<scene>_scale<scale>_recon.pkl`: Person C's final reconstruction (camera poses, 3D points, observations)
+  - `<scene>_scale<scale>.pkl`: The feature handoff (K, keypoints, matches, tracks)
+  - `<scene>_scale<scale>_seed.pkl`: The seed reconstruction
+  - `<scene>_scale<scale>_recon.pkl`: The incremental stage's final reconstruction (camera poses, 3D points, observations)
 - In `results/<scene>/`:
   - `reconstruction.png`: 3D and top view of reconstructed cameras and point cloud with GT overlay
   - `growth.png`: number of registered cameras and points after each step
@@ -160,6 +173,7 @@ Outputs written by `run_pipeline.py`:
   - `reprojection_hist.png`: distribution of final reprojection errors
   - `scan_distances.png`: histogram of point distances to the ground-truth laser scan
   - `points.ply`: colorized 3D point cloud (open with MeshLab or Open3D)
+  - `viewer.html` (only with `--view`): interactive 3D view of the points and cameras, opened in a browser
   - `log.txt`: full per-step registration table and reasons for unregistered images
   - `metrics.json`: machine-readable reconstruction and evaluation statistics
 
@@ -170,7 +184,7 @@ Outputs written by `run_pipeline.py`:
 - relative rotation error of all registered pairs,
 - distance of the points to the laser scan.
 
-`python3 -m unittest test_incremental_sfm -v` runs C's tests on synthetic scenes.
+`python3 -m unittest test_incremental_sfm -v` runs the incremental tests on synthetic scenes.
 
 Results with the default settings (scale 0.25, no bundle adjustment):
 

@@ -1,6 +1,6 @@
 """Grade a full reconstruction against ground truth (evaluation only).
 
-The ground-truth poses are never an input to Person C. They are used here, after
+The ground-truth poses are never an input to the incremental stage. They are used here, after
 the reconstruction is finished, to measure it. Monocular SfM recovers the scene
 only up to a similarity (rotation, translation, scale), so the estimate is first
 aligned to the ground truth with Umeyama's method on the camera centres.

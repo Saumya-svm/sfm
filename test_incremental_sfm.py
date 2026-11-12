@@ -1,4 +1,4 @@
-"""Tests for incremental reconstruction (Person C). Run with: python3 -m unittest -v"""
+"""Tests for incremental reconstruction. Run with: python3 -m unittest -v"""
 
 import copy
 import unittest
@@ -27,10 +27,10 @@ from two_view_init import initialize_seed
 
 
 def gt_seed(scene, seed_pair=(0, 1), track_ids=None):
-    """Person B's output built from the ground truth, so C is tested on its own.
+    """A seed built from the ground truth, so the incremental stage is tested on its own.
 
     The first seed camera is the world origin and the seed baseline is 1, as in
-    Person B's handoff. Returns camera_poses, points3d and the scale factor.
+    The seed handoff. Returns camera_poses, points3d and the scale factor.
     """
     image_i, image_j = seed_pair
     R_i, t_i = scene.true_poses[image_i]
@@ -219,7 +219,7 @@ class AccuracyTests(unittest.TestCase):
         self.assertLess(evaluation["rotation_error_deg"]["max"], 0.5)
         self.assertLess(evaluation["position_error_relative"], 0.01)
 
-    def test_works_with_person_b_seed(self):
+    def test_works_with_two_view_seed(self):
         scene = ring_scene(noise_px=0.3)
         seed_poses, seed_points, seed_pair, _ = initialize_seed(
             scene.K, scene.keypoints, scene.matches, scene.tracks

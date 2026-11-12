@@ -1,8 +1,8 @@
 """Check two-view initialization on a real ETH3D scene.
 
 TEMPORARY: the matching and track building here are a simple stand-in for
-Person A's module, written only so Person B's code can run on real images.
-Replace build_person_a_output() with Person A's code when it is ready.
+the feature module, written only so the seed code can run on real images.
+Replace build_feature_output() with the feature module when it is ready.
 
 Usage:
     python3 eth3d_check.py SCENE_DIR [--scale 0.25] [--out DIR] [--scan-dir DIR]
@@ -204,8 +204,8 @@ def build_tracks(matches):
     return tracks, n_conflicting
 
 
-def build_person_a_output(gray, K):
-    """Stand-in for Person A: return keypoints, matches, tracks, and statistics."""
+def build_feature_output(gray, K):
+    """Stand-in for the feature stage: return keypoints, matches, tracks, and statistics."""
     keypoints, descriptors = extract_features(gray)
     matcher = cv2.BFMatcher(cv2.NORM_L2)
     matches = {}
@@ -243,7 +243,7 @@ def closest_matched_pair(matches, true_poses):
 
 
 def register_third_camera(K, keypoints, tracks, points3d, seed_pair, true_poses):
-    """Person C-style check: register the best unused image with PnP."""
+    """Incremental-style check: register the best unused image with PnP."""
     counts = {}
     for track_id in points3d:
         for image_id in tracks[track_id]:
@@ -343,12 +343,12 @@ def main():
     first = next(iter(gray))
     print(f"Images: {len(gray)} at {gray[first].shape[1]}x{gray[first].shape[0]}")
 
-    cache = out / f"person_a_scale{args.scale}.pkl"
+    cache = out / f"features_scale{args.scale}.pkl"
     if cache.exists():
         keypoints, matches, tracks, stats = pickle.loads(cache.read_bytes())
         print("Loaded cached matches")
     else:
-        keypoints, matches, tracks, stats = build_person_a_output(gray, K)
+        keypoints, matches, tracks, stats = build_feature_output(gray, K)
         cache.write_bytes(pickle.dumps((keypoints, matches, tracks, stats)))
     lengths = [len(track) for track in tracks.values()]
     print(

@@ -1,13 +1,13 @@
-"""Person C: incremental multiview reconstruction of the SfM pipeline.
+"""Incremental stage: incremental multiview reconstruction of the SfM pipeline.
 
-Consumes Person A's K, keypoints and tracks and Person B's seed reconstruction,
+Consumes the feature stage's K, keypoints and tracks and the seed reconstruction,
 and grows it one image at a time, using the conventions in
 incremental_sfm_team_responsibilities.md:
 
     * Poses are world-to-camera: X_cam = R @ X_world + t.
-    * The world frame and scale are the ones Person B's seed set up; the seed
+    * The world frame and scale are the ones the seed set up; the seed
       poses are never changed.
-    * points3d is keyed by Person A's track IDs.
+    * points3d is keyed by the feature stage's track IDs.
 
 Each new image is registered against the existing map with 2D-3D PnP (a P3P
 minimal solver inside RANSAC, then Levenberg-Marquardt refinement), never by
@@ -36,8 +36,8 @@ class IncrementalConfig:
     pnp_max_iterations: int = 2000
     min_pnp_inliers: int = 15  # a registration needs at least this many inliers
     min_inlier_ratio: float = 0.3  # and at least this fraction of its correspondences
-    max_reprojection_error_px: float = 2.0  # per observation, for points (same as Person B)
-    min_triangulation_angle_deg: float = 2.0  # largest angle between rays of a point (as B)
+    max_reprojection_error_px: float = 2.0  # per observation, for points (same as the seed stage)
+    min_triangulation_angle_deg: float = 2.0  # largest angle between rays of a point (as the seed stage)
     max_attempts_per_image: int = 3  # a failed image is retried after the map grows
     random_seed: int = 0
 
@@ -78,8 +78,8 @@ def incremental_sfm(K, keypoints, tracks, camera_poses, points3d, config=None):
         K: a shared (3, 3) matrix, or a dict of them keyed by image ID.
         keypoints: dict of image ID -> (N, 2) undistorted pixel coordinates.
         tracks: dict of track ID -> {image ID: keypoint ID}.
-        camera_poses: dict of image ID -> (R, t), Person B's seed cameras.
-        points3d: dict of track ID -> (3,) point, Person B's seed points.
+        camera_poses: dict of image ID -> (R, t), the seed cameras.
+        points3d: dict of track ID -> (3,) point, the seed points.
         config: optional IncrementalConfig.
 
     The inputs are not modified.

@@ -1,13 +1,13 @@
-"""Person B: two-view initialization of the incremental SfM pipeline.
+"""Seed stage: two-view initialization of the incremental SfM pipeline.
 
-Consumes Person A's output and produces the seed reconstruction for Person C,
+Consumes the feature stage's output and produces the seed reconstruction for the incremental stage,
 using the conventions in incremental_sfm_team_responsibilities.md:
 
     * Poses are world-to-camera: X_cam = R @ X_world + t.
     * The first image of seed_pair is the world origin (R = I, t = 0).
     * The seed translation has unit length; absolute scale is unknown.
     * matches[(i, j)] rows are (keypoint_id_in_i, keypoint_id_in_j).
-    * points3d is keyed by Person A's track IDs.
+    * points3d is keyed by the feature stage's track IDs.
 """
 
 from dataclasses import dataclass
@@ -399,6 +399,7 @@ def _solve_pair(candidate, K, config):
     )
     if E is None or inlier_mask is None or E.shape[0] < 3:
         return {"failure": "essential matrix estimation failed"}
+
     # Degenerate data can yield several stacked solutions; recoverPose needs one.
     E = E[:3]
 

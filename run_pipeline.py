@@ -1,24 +1,26 @@
-"""Run Persons A, B and C on one ETH3D scene and grade the result.
+"""Run the feature, seed and incremental stages on one ETH3D scene and grade the result.
 
-Person A (person_a.py) turns the images into K, keypoints, verified matches and
-tracks. Person B (two_view_init.py) turns those into the seed reconstruction.
-Person C (incremental_sfm.py) registers the remaining images with PnP and
-triangulates new points. Neither A's nor B's module is changed; this script
+The feature stage (features.py) turns the images into K, keypoints, verified matches and
+tracks. The seed stage (two_view_init.py) turns those into the seed reconstruction.
+The incremental stage (incremental_sfm.py) registers the remaining images with PnP and
+triangulates new points. Neither the feature nor the seed module is changed; this script
 only calls them in order. The ground truth is read only after the
 reconstruction is finished, to grade it.
 
 Usage:
     python run_pipeline.py SCENE_DIR [--scale 0.25] [--out DIR] [--results DIR] [--reuse]
-        [--scan-dir DIR] [--seed-pair I J] [--poor-seed]
+        [--scan-dir DIR] [--seed-pair I J] [--poor-seed] [--view]
 
-    --reuse      load Person A's handoff and Person B's seed from --out if they exist
+    --reuse      load the feature handoff and the seed from --out if they exist
     --scan-dir   laser scan folder (e.g. SCENE_DIR/dslr_scan_eval) to measure how far
                  the points are from the real surface
-    --seed-pair  force Person B's seed pair (for the poor-seed experiment)
-    --poor-seed  with --seed-pair, use Person B's POOR_SEED_CONFIG
+    --seed-pair  force the seed pair (for the poor-seed experiment)
+    --poor-seed  with --seed-pair, use POOR_SEED_CONFIG
+    --view       also write RESULTS/<run>/viewer.html (interactive 3D points and cameras)
+                 and open it in a browser
 
 Writes:
-    OUT/<scene>_scale<scale>_recon.pkl            Person C's output
+    OUT/<scene>_scale<scale>_recon.pkl            the incremental stage's output
     RESULTS/<scene>[_seed_I_J]/                   figures, PLY, log and metrics
 """
 
@@ -26,13 +28,14 @@ import argparse
 import json
 import os
 import pickle
+import webbrowser
 
 import cv2
 import numpy as np
 
 from eth3d_check import read_aligned_scans
 from incremental_sfm import IncrementalConfig, camera_center, format_log, incremental_sfm
-from person_a import validate_handoff
+from features import validate_handoff
 from plot_reconstruction import (
     plot_camera_errors,
     plot_growth,
@@ -40,6 +43,7 @@ from plot_reconstruction import (
     plot_reconstruction,
     plot_reprojection_hist,
     plot_scan_distances,
+    save_3d_viewer,
     save_ply,
 )
 from reconstruction_evaluation import (
@@ -48,7 +52,7 @@ from reconstruction_evaluation import (
     points_to_gt_world,
     scan_distance_stats,
 )
-from run_a_b import load_or_run_person_a
+from run_front_end import load_or_run_features
 from seed_evaluation import distances_to_scan
 from two_view_init import (
     POOR_SEED_CONFIG,
@@ -58,13 +62,13 @@ from two_view_init import (
 )
 
 
-def load_or_run_person_b(A, out_dir, reuse, seed_pair, poor_seed):
-    """Return Person B's camera_poses, points3d and seed_pair."""
+def load_or_run_seed(A, out_dir, reuse, seed_pair, poor_seed):
+    """Return the seed stage's camera_poses, points3d and seed_pair."""
     seed_path = os.path.join(out_dir, f"{A['scene']}_scale{A['scale']}_seed.pkl")
     if reuse and seed_pair is None and os.path.exists(seed_path):
         with open(seed_path, "rb") as f:
             seed = pickle.load(f)
-        print(f"Loaded Person B's seed from {seed_path}")
+        print(f"Loaded the seed from {seed_path}")
         return seed["camera_poses"], seed["points3d"], tuple(seed["seed_pair"])
 
     config = POOR_SEED_CONFIG if poor_seed else None
@@ -78,13 +82,13 @@ def load_or_run_person_b(A, out_dir, reuse, seed_pair, poor_seed):
             print(f"  {attempt['pair']}: {attempt['failure']}")
         raise SystemExit(1)
     print(format_report(diagnostics))
-    if seed_pair is None:  # only the default seed is the handoff file for C
+    if seed_pair is None:  # only the default seed is the handoff file for the incremental stage
         with open(seed_path, "wb") as f:
             pickle.dump({"seed_pair": pair, "camera_poses": camera_poses, "points3d": points3d,
                          "convention": "world-to-camera X_cam = R X_world + t; first seed camera "
                                        "is the world origin; seed translation has unit length; "
                                        "points3d keyed by track ID"}, f)
-        print(f"Saved Person B's seed: {seed_path}")
+        print(f"Saved the seed: {seed_path}")
     return camera_poses, points3d, pair
 
 
@@ -127,29 +131,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scene_dir")
     parser.add_argument("--scale", type=float, default=0.25)
-    parser.add_argument("--out", default="person_a_output")
+    parser.add_argument("--out", default="features_output")
     parser.add_argument("--results", default="results")
     parser.add_argument("--reuse", action="store_true")
     parser.add_argument("--scan-dir")
     parser.add_argument("--seed-pair", type=int, nargs=2)
     parser.add_argument("--poor-seed", action="store_true")
+    parser.add_argument("--view", action="store_true",
+                        help="write viewer.html (interactive 3D points and cameras) and open it in a browser")
     args = parser.parse_args()
     seed_pair = tuple(args.seed_pair) if args.seed_pair else None
 
-    # ---------------- Person A ----------------
-    print("=" * 60, "\nPERSON A: features, matches, tracks\n" + "=" * 60)
-    A, gt_poses = load_or_run_person_a(args.scene_dir, args.scale, args.out, args.reuse, figures=False)
+    # ---------------- Feature stage ----------------
+    print("=" * 60, "\nFEATURE STAGE: features, matches, tracks\n" + "=" * 60)
+    A, gt_poses = load_or_run_features(args.scene_dir, args.scale, args.out, args.reuse, figures=False)
     validate_handoff(A)
     K, keypoints, tracks, names = A["K"], A["keypoints"], A["tracks"], A["image_names"]
 
-    # ---------------- Person B ----------------
-    print("\n" + "=" * 60, "\nPERSON B: two-view initialization\n" + "=" * 60)
-    seed_poses, seed_points, pair = load_or_run_person_b(A, args.out, args.reuse, seed_pair,
+    # ---------------- Seed stage ----------------
+    print("\n" + "=" * 60, "\nSEED STAGE: two-view initialization\n" + "=" * 60)
+    seed_poses, seed_points, pair = load_or_run_seed(A, args.out, args.reuse, seed_pair,
                                                          args.poor_seed)
     print(f"Seed pair {pair}: {names[pair[0]]}, {names[pair[1]]}; {len(seed_points)} points")
 
-    # ---------------- Person C ----------------
-    print("\n" + "=" * 60, "\nPERSON C: incremental reconstruction\n" + "=" * 60)
+    # ---------------- Incremental stage ----------------
+    print("\n" + "=" * 60, "\nINCREMENTAL STAGE: incremental reconstruction\n" + "=" * 60)
     config = IncrementalConfig()
     camera_poses, points3d, logs = incremental_sfm(K, keypoints, tracks, seed_poses, seed_points,
                                                    config)
@@ -162,8 +168,8 @@ def main():
             pickle.dump({"seed_pair": pair, "camera_poses": camera_poses, "points3d": points3d,
                          "observations": logs["observations"],
                          "convention": "world-to-camera X_cam = R X_world + t; world frame and "
-                                       "scale of Person B's seed; points3d keyed by track ID"}, f)
-        print(f"\nSaved Person C's output: {recon_path}")
+                                       "scale of the seed; points3d keyed by track ID"}, f)
+        print(f"\nSaved the incremental stage's output: {recon_path}")
 
     run_name = A["scene"] if seed_pair is None else f"{A['scene']}_seed_{pair[0]}_{pair[1]}"
     results_dir = os.path.join(args.results, run_name)
@@ -220,6 +226,14 @@ def main():
     with open(os.path.join(results_dir, "metrics.json"), "w") as f:
         json.dump(to_jsonable(metrics), f, indent=2)
     print(f"\nSaved figures, points.ply, log.txt and metrics.json in {results_dir}")
+
+    if args.view:
+        viewer_path = os.path.abspath(os.path.join(results_dir, "viewer.html"))
+        save_3d_viewer(camera_poses, points3d, viewer_path, colors=colors, seed_pair=pair,
+                       title=run_name)
+        print(f"3D viewer: {viewer_path}")
+        if not webbrowser.open("file://" + viewer_path):
+            print("Could not open a browser here; open the file above in any browser.")
 
 
 if __name__ == "__main__":

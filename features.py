@@ -1,6 +1,6 @@
-"""Person A: images -> SIFT features -> verified matches -> multiview tracks.
+"""Feature stage: images -> SIFT features -> verified matches -> multiview tracks.
 
-Produces the handoff for Persons B and C, using the conventions in
+Produces the handoff for the seed and incremental stages, using the conventions in
 incremental_sfm_team_responsibilities.md:
 
     * Image IDs are 0..n-1 = position in the sorted list of image names.
@@ -12,7 +12,7 @@ incremental_sfm_team_responsibilities.md:
       saved in a SEPARATE file, for evaluation only.
 
 Usage:
-    python person_a.py SCENE_DIR [--scale 0.25] [--out DIR] [--no-figures]
+    python features.py SCENE_DIR [--scale 0.25] [--out DIR] [--no-figures]
 
 SCENE_DIR holds dslr_calibration_undistorted/ and images/, e.g. ../data/eth3d/pipes.
 Writes DIR/<scene>_scale<scale>.pkl, DIR/<scene>_scale<scale>_gt_EVAL_ONLY.pkl
@@ -34,11 +34,11 @@ RANSAC_THRESH_PX = 1.0  # epipolar inlier threshold, in resized pixels
 MIN_INLIERS = 30  # a pair with fewer verified matches is dropped
 
 # Shift added to every SIFT keypoint. In theory COLMAP's K puts pixel centres at +0.5
-# while OpenCV puts them at 0, which suggests 0.5 (Person B's temporary stand-in uses
+# while OpenCV puts them at 0, which suggests 0.5 (the seed stage's temporary stand-in uses
 # 0.5). Measured against the ETH3D ground truth, though, 0.0 together with K scaled by
 # exactly `scale` gives the smallest epipolar error (inlier median: courtyard 0.101 px
 # vs 0.119 px, pipes 0.180 px vs 0.200 px), so we use 0.0. The difference is tiny; what
-# matters is that B and C use keypoints as given and don't add their own offset.
+# matters is that the later stages use keypoints as given and don't add their own offset.
 PIXEL_CENTER_OFFSET = 0.0
 
 
@@ -366,7 +366,7 @@ def evaluate_against_gt(keypoints, matches, putative, gt_poses, K):
 # Step 8: validate the handoff
 # --------------------------------------------------------------------------------------
 def validate_handoff(d):
-    """Check the format agreed with Persons B and C. Raises AssertionError if wrong."""
+    """Check the format shared with the later stages. Raises AssertionError if wrong."""
     for key in ["K", "keypoints", "matches", "tracks", "image_names", "scale"]:
         assert key in d, f"missing {key}"
     n = len(d["image_names"])
@@ -515,7 +515,7 @@ def save_figures(fig_dir, images, image_names, keypoints, matches, putative, sta
 # --------------------------------------------------------------------------------------
 # The whole job
 # --------------------------------------------------------------------------------------
-def run_person_a(scene_dir, scale=0.25, out_dir="person_a_output", figures=True):
+def run_feature_stage(scene_dir, scale=0.25, out_dir="features_output", figures=True):
     """Run Steps 1-8 on one scene, save the handoff, and return it with a summary."""
     scene = os.path.basename(os.path.normpath(scene_dir))
     t_start = time.time()
@@ -607,10 +607,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scene_dir")
     parser.add_argument("--scale", type=float, default=0.25)
-    parser.add_argument("--out", default="person_a_output")
+    parser.add_argument("--out", default="features_output")
     parser.add_argument("--no-figures", action="store_true")
     args = parser.parse_args()
-    run_person_a(args.scene_dir, args.scale, args.out, figures=not args.no_figures)
+    run_feature_stage(args.scene_dir, args.scale, args.out, figures=not args.no_figures)
 
 
 if __name__ == "__main__":

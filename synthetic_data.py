@@ -1,6 +1,6 @@
-"""Synthetic scenes in Person A's handoff format, for testing without real data.
+"""Synthetic scenes in the feature handoff format, for testing without real data.
 
-Each scene also returns its ground truth, which Person A's output would not have.
+Each scene also returns its ground truth, which real feature output would not have.
 """
 
 from dataclasses import dataclass
@@ -58,7 +58,7 @@ def make_scene(
     n_distractors=50,
     seed=0,
 ):
-    """Project a scene and package it the way Person A would.
+    """Project a scene and package it the way the feature stage does.
 
     Keypoints are shuffled per image, so keypoint IDs differ across images and
     from track IDs, as with real data. Track IDs are offset from zero so that
@@ -66,7 +66,7 @@ def make_scene(
     `n_distractors` keypoints that belong to no track.
 
     `outlier_fraction` appends wrong correspondences to every pair's matches.
-    They are in no track, like mismatches that escaped Person A's filtering.
+    They are in no track, like mismatches that escaped the feature stage's filtering.
     """
     rng = np.random.default_rng(seed)
     K = default_intrinsics() if K is None else K

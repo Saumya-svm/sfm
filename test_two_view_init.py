@@ -151,7 +151,7 @@ class ConventionTests(unittest.TestCase):
         self.assertLessEqual(self.diagnostics["reprojection_error_px"]["max"], limit)
 
 
-class HandoffToPersonCTests(unittest.TestCase):
+class HandoffToIncrementalTests(unittest.TestCase):
     def test_new_camera_registers_with_pnp_in_the_seed_frame(self):
         scene = make_scene(noise_px=0.3)
         poses, points3d, (image_i, image_j), _ = initialize(scene)
