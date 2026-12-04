@@ -5,8 +5,9 @@ and grows it one image at a time, using the conventions in
 incremental_sfm_team_responsibilities.md:
 
     * Poses are world-to-camera: X_cam = R @ X_world + t.
-    * The world frame and scale are the ones the seed set up; the seed
-      poses are never changed.
+    * The world frame and scale are the ones the seed set up. Without bundle
+      adjustment the seed poses are never changed; with it, the first seed
+      camera and the seed scale stay fixed and everything else is refined.
     * points3d is keyed by the feature stage's track IDs.
 
 Each new image is registered against the existing map with 2D-3D PnP (a P3P
@@ -15,7 +16,11 @@ chaining pairwise essential matrices, so every pose stays in one world frame.
 PnP and multiview triangulation are written from scratch with NumPy; SciPy is
 used only for the least-squares refinement.
 
-Bundle adjustment is not part of the mid-evaluation scope, so there is none.
+Bundle adjustment (bundle_adjustment.py) is optional: config.ba_every runs it
+every N registered images, config.ba_at_end once at the end. After each run,
+observations that reproject badly are dropped, and points left with fewer than
+2 views or too small a ray angle are deleted (their tracks stay, so a later
+image can triangulate them again). Both are off by default.
 """
 
 from dataclasses import dataclass
@@ -23,6 +28,8 @@ import time
 
 import numpy as np
 from scipy.optimize import least_squares
+
+from bundle_adjustment import bundle_adjust
 
 
 @dataclass(frozen=True)
@@ -40,6 +47,10 @@ class IncrementalConfig:
     min_triangulation_angle_deg: float = 2.0  # largest angle between rays of a point (as the seed stage)
     max_attempts_per_image: int = 3  # a failed image is retried after the map grows
     random_seed: int = 0
+    ba_every: int = 0  # bundle adjustment every N registered images (0 = never during growth)
+    ba_at_end: bool = False  # one bundle adjustment at the end (always done if ba_every > 0)
+    ba_huber_px: float = 2.0  # Huber loss threshold, pixels (1 px stalls the solver on courtyard)
+    ba_max_iterations: int = 200  # cap on solver function evaluations per run
 
 
 class _Map:
@@ -88,6 +99,9 @@ def incremental_sfm(K, keypoints, tracks, camera_poses, points3d, config=None):
     rng = np.random.default_rng(config.random_seed)
     start = time.time()
     state = _Map(K, keypoints, tracks, camera_poses, points3d)
+    fixed_camera, scale_camera = _gauge_cameras(state.poses)
+    ba_runs = []
+    since_ba = 0  # images registered since the last bundle adjustment
 
     all_images = set(keypoints)
     attempts = {}  # image ID -> number of failed attempts
@@ -145,9 +159,16 @@ def incremental_sfm(K, keypoints, tracks, camera_poses, points3d, config=None):
                 }
             )
             registered_one = True
+            since_ba += 1
+            if config.ba_every > 0 and since_ba >= config.ba_every:
+                ba_runs.append(_run_bundle_adjustment(state, config, fixed_camera, scale_camera))
+                since_ba = 0
             break  # re-rank: the map has changed
         if not registered_one:
             break
+
+    if (config.ba_at_end or config.ba_every > 0) and (since_ba > 0 or not ba_runs):
+        ba_runs.append(_run_bundle_adjustment(state, config, fixed_camera, scale_camera))
 
     unregistered = sorted(all_images - set(state.poses))
     errors = _all_reprojection_errors(state)
@@ -172,6 +193,7 @@ def incremental_sfm(K, keypoints, tracks, camera_poses, points3d, config=None):
             int(n): int(c) for n, c in zip(*np.unique(track_lengths, return_counts=True))
         },
         "observations": {tid: sorted(obs) for tid, obs in state.observations.items()},
+        "bundle_adjustments": ba_runs,
         "runtime_s": time.time() - start,
     }
     return dict(state.poses), dict(state.points), logs
@@ -573,6 +595,64 @@ def max_ray_angle_deg(point, poses):
 
 
 # --------------------------------------------------------------------------------------
+# Bundle adjustment
+# --------------------------------------------------------------------------------------
+def _gauge_cameras(poses):
+    """The seed camera at the world origin (held fixed) and the other seed camera (sets scale)."""
+    if not poses:
+        return None, None
+    ids = sorted(poses)
+    fixed = next((i for i in ids
+                  if np.allclose(poses[i][0], np.eye(3)) and np.allclose(poses[i][1], 0)), ids[0])
+    others = [i for i in ids if i != fixed]
+    return fixed, (others[0] if others else None)
+
+
+def _run_bundle_adjustment(state, config, fixed_camera, scale_camera):
+    """Refine all poses and points of the map, then drop what no longer fits."""
+    record = {}
+    if fixed_camera is None or len(state.poses) < 2 or not state.points:
+        record["skipped"] = True
+        return record
+    observations = [(image_id, tid, state.pixel(tid, image_id))
+                    for tid, views in state.observations.items() for image_id in views]
+    poses, points, stats = bundle_adjust(
+        state.K, observations, state.poses, state.points, fixed_camera, scale_camera,
+        huber_px=config.ba_huber_px, max_iterations=config.ba_max_iterations,
+    )
+    state.poses.update(poses)
+    state.points.update(points)
+    record.update(stats)
+    record.update(_filter_after_bundle_adjustment(state, config))
+    return record
+
+
+def _filter_after_bundle_adjustment(state, config):
+    """Drop observations over the reprojection threshold or behind the camera; delete points
+    left with fewer than 2 views or a ray angle under the minimum."""
+    n_removed_obs = 0
+    deleted = []
+    for tid in list(state.points):
+        point = state.points[tid]
+        for image_id in sorted(state.observations[tid]):
+            R, t = state.poses[image_id]
+            error, in_front = _errors_and_depth(point[None], R, t, state.intrinsics(image_id),
+                                                state.pixel(tid, image_id)[None])
+            if not in_front[0] or error[0] > config.max_reprojection_error_px:
+                state.observations[tid].discard(image_id)
+                state.rejected.add((tid, image_id))
+                n_removed_obs += 1
+        views = sorted(state.observations[tid])
+        if len(views) < 2 or max_ray_angle_deg(
+                point, [state.poses[i] for i in views]) < config.min_triangulation_angle_deg:
+            deleted.append(tid)
+    for tid in deleted:
+        del state.points[tid]
+        del state.observations[tid]
+    return {"n_removed_observations": n_removed_obs, "n_deleted_points": len(deleted)}
+
+
+# --------------------------------------------------------------------------------------
 # Geometry helpers
 # --------------------------------------------------------------------------------------
 def pixels_to_bearings(pixels, K):
@@ -651,6 +731,20 @@ def format_log(logs, image_names=None):
             f"{s['n_new_observations']:>6} {s['n_rejected_observations']:>5} "
             f"{s['n_new_points']:>6} {s['n_points']:>7}"
         )
+    if logs.get("bundle_adjustments"):
+        lines.append("")
+        lines.append("Bundle adjustment runs:")
+        lines.append(f"{'cams':>5} {'points':>7} {'obs':>7} {'px before':>10} "
+                     f"{'px after':>9} {'-obs':>6} {'-pts':>5} {'evals':>6} {'s':>6}")
+        for b in logs["bundle_adjustments"]:
+            if b.get("skipped"):
+                continue
+            lines.append(
+                f"{b['n_cameras']:>5} {b['n_points']:>7} "
+                f"{b['n_observations']:>7} {b['reprojection_before_px']['mean']:>10.3f} "
+                f"{b['reprojection_after_px']['mean']:>9.3f} {b['n_removed_observations']:>6} "
+                f"{b['n_deleted_points']:>5} {b['evaluations']:>6} {b['runtime_s']:>6.1f}"
+            )
     if logs["failures"]:
         lines.append("")
         lines.append("Failed attempts:")

@@ -115,9 +115,73 @@ Each round does the following:
 5. It triangulates the tracks that are now seen by 2 or more registered cameras (multiview DLT).
 6. It keeps a point only if it is in front of every camera, reprojects within 2 px in every view, and has a ray angle of at least 2°.
 
-A failed image is retried after the map grows, at most 3 times. The loop stops when no image passes. PnP and triangulation are written from scratch with NumPy; SciPy is used only for the refinement. The seed poses and scale are never changed, and `points3d` stays keyed by track ID. Thresholds are in `IncrementalConfig`. Bundle adjustment is not part of the mid-evaluation scope, so there is none.
+A failed image is retried after the map grows, at most 3 times. The loop stops when no image passes. PnP and triangulation are written from scratch with NumPy; SciPy is used only for the refinement. Without bundle adjustment the seed poses and scale are never changed; `points3d` stays keyed by track ID. Thresholds are in `IncrementalConfig`.
 
 `logs` holds the registration order, the PnP correspondences, inliers and reprojection error of each step, the new and rejected points, and the reason each unregistered image failed.
+
+## Bundle Adjustment
+
+`bundle_adjust` in `bundle_adjustment.py` refines all camera poses and all 3D points together, minimising the pixel reprojection error of every observation with a Huber loss (SciPy `least_squares`, sparse Jacobian). The first seed camera is held fixed and one translation coordinate of the second seed camera is held fixed, which fixes the world frame and the scale (the 7 gauge degrees of freedom).
+
+`incremental_sfm` runs it when asked:
+
+```python
+from incremental_sfm import IncrementalConfig
+
+IncrementalConfig(ba_at_end=True)   # once, after the last image
+IncrementalConfig(ba_every=5)       # every 5 registered images, and once at the end
+IncrementalConfig(ba_every=1)       # after every registered image
+```
+
+After each run, observations that reproject more than 2 px away or fall behind the camera are dropped, and points left with fewer than 2 views or a ray angle under 2° are deleted. Their tracks stay, so a later image can triangulate them again. Each run is logged in `logs["bundle_adjustments"]`. It is off by default.
+
+`run_ba_ablation.py` compares the schedules on one scene from the saved handoff and seed, several runs each:
+
+```bash
+python3 run_ba_ablation.py --out ../data/features_output --scene courtyard \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval --runs 5
+```
+
+`run_ba_ablation.py --seed-pair I J [--poor-seed]` runs the same comparison from a forced seed pair instead of the saved seed. `run_seed_ba_ablation.py` builds a seed from each of the top 10 seed candidates and runs each without and with bundle adjustment at the end:
+
+```bash
+python3 run_seed_ba_ablation.py --out ../data/features_output --scene courtyard \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval --top 10 --runs 3
+```
+
+`python3 -m unittest test_bundle_adjustment -v` runs the bundle adjustment tests.
+
+### Running your experiment with bundle adjustment
+
+Every experiment is reported twice: without bundle adjustment and with one bundle adjustment at the end (`ba_at_end=True`, the setting used in the results tables). Nothing else changes, so the two runs differ only in bundle adjustment.
+
+**From the command line** (full pipeline): add `--ba-at-end`. The results go to their own folder (`results/<scene>_ba_end/`), so they do not overwrite the run without it.
+
+```bash
+# without bundle adjustment
+python3 run_pipeline.py ../data/eth3d/courtyard --out ../data/features_output \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval --reuse
+# with bundle adjustment at the end
+python3 run_pipeline.py ../data/eth3d/courtyard --out ../data/features_output \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval --reuse --ba-at-end
+```
+
+**From your own script** (e.g. image order or intrinsics experiments that call `incremental_sfm` directly): run it once with each config.
+
+```python
+from incremental_sfm import IncrementalConfig, incremental_sfm
+
+for name, config in [("no BA", IncrementalConfig(random_seed=run)),
+                     ("BA at end", IncrementalConfig(random_seed=run, ba_at_end=True))]:
+    poses, points3d, logs = incremental_sfm(K, keypoints, tracks, seed_poses, seed_points, config)
+    # evaluate poses / points3d as usual
+```
+
+- Use the same `random_seed` values for both settings (PnP RANSAC is random), and several runs each; the tables use the median over 5 runs (`random_seed=0..4`).
+- `K` can be one shared matrix or a dict of per-image matrices; bundle adjustment uses whatever `K` you pass and keeps it fixed, so the intrinsics experiment works unchanged.
+- To check that BA ran and converged: `logs["bundle_adjustments"]` has one entry per run, with the mean reprojection error before and after, `converged`, and the observations and points removed after it. `format_log(logs)` prints them as a table.
+- With BA a run on courtyard takes about 3–4× as long (roughly 40 s instead of 11 s).
+- Other schedules: `ba_every=5` (every 5 images and at the end) or `ba_every=1` (after every image); see the results in `results/courtyard_ba_ablation.json`.
 
 ## Running the Full Pipeline
 
@@ -139,6 +203,12 @@ python3 run_pipeline.py ../data/eth3d/courtyard \
     --out ../data/features_output \
     --scan-dir ../data/eth3d/courtyard/dslr_scan_eval \
     --reuse
+
+# With bundle adjustment every 5 images (or --ba-at-end for one at the end)
+python3 run_pipeline.py ../data/eth3d/courtyard \
+    --out ../data/features_output \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval \
+    --reuse --ba-every 5
 
 # Poor-seed experiment (forces a narrow pair)
 python3 run_pipeline.py ../data/eth3d/pipes \

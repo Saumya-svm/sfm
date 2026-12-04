@@ -9,13 +9,15 @@ reconstruction is finished, to grade it.
 
 Usage:
     python run_pipeline.py SCENE_DIR [--scale 0.25] [--out DIR] [--results DIR] [--reuse]
-        [--scan-dir DIR] [--seed-pair I J] [--poor-seed] [--view]
+        [--scan-dir DIR] [--seed-pair I J] [--poor-seed] [--ba-every N] [--ba-at-end] [--view]
 
     --reuse      load the feature handoff and the seed from --out if they exist
     --scan-dir   laser scan folder (e.g. SCENE_DIR/dslr_scan_eval) to measure how far
                  the points are from the real surface
     --seed-pair  force the seed pair (for the poor-seed experiment)
     --poor-seed  with --seed-pair, use POOR_SEED_CONFIG
+    --ba-every   bundle adjustment every N registered images, and once at the end
+    --ba-at-end  one bundle adjustment after the last image
     --view       also write RESULTS/<run>/viewer.html (interactive 3D points and cameras)
                  and open it in a browser
 
@@ -137,6 +139,10 @@ def main():
     parser.add_argument("--scan-dir")
     parser.add_argument("--seed-pair", type=int, nargs=2)
     parser.add_argument("--poor-seed", action="store_true")
+    parser.add_argument("--ba-every", type=int, default=0,
+                        help="bundle adjustment every N registered images (and at the end)")
+    parser.add_argument("--ba-at-end", action="store_true",
+                        help="one bundle adjustment after the last image")
     parser.add_argument("--view", action="store_true",
                         help="write viewer.html (interactive 3D points and cameras) and open it in a browser")
     args = parser.parse_args()
@@ -156,14 +162,15 @@ def main():
 
     # ---------------- Incremental stage ----------------
     print("\n" + "=" * 60, "\nINCREMENTAL STAGE: incremental reconstruction\n" + "=" * 60)
-    config = IncrementalConfig()
+    config = IncrementalConfig(ba_every=args.ba_every, ba_at_end=args.ba_at_end)
+    use_ba = args.ba_every > 0 or args.ba_at_end
     camera_poses, points3d, logs = incremental_sfm(K, keypoints, tracks, seed_poses, seed_points,
                                                    config)
     log_text = format_log(logs, names)
     print(log_text)
 
     recon_path = os.path.join(args.out, f"{A['scene']}_scale{A['scale']}_recon.pkl")
-    if seed_pair is None:
+    if seed_pair is None and not use_ba:  # the default (no-BA) run is the incremental stage's handoff
         with open(recon_path, "wb") as f:
             pickle.dump({"seed_pair": pair, "camera_poses": camera_poses, "points3d": points3d,
                          "observations": logs["observations"],
@@ -172,6 +179,8 @@ def main():
         print(f"\nSaved the incremental stage's output: {recon_path}")
 
     run_name = A["scene"] if seed_pair is None else f"{A['scene']}_seed_{pair[0]}_{pair[1]}"
+    if use_ba:
+        run_name += f"_ba_every{args.ba_every}" if args.ba_every > 0 else "_ba_end"
     results_dir = os.path.join(args.results, run_name)
     os.makedirs(results_dir, exist_ok=True)
 
@@ -183,7 +192,8 @@ def main():
                                                        "n_observations", "reprojection_error_px",
                                                        "observations_per_point",
                                                        "registration_order",
-                                                       "unregistered_reasons", "runtime_s")}}
+                                                       "unregistered_reasons", "runtime_s",
+                                                       "bundle_adjustments")}}
     evaluation = None
     if len(camera_poses) >= 3:
         evaluation = evaluate_reconstruction(camera_poses, gt_poses, n_images=len(keypoints))
