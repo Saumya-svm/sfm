@@ -1,0 +1,116 @@
+ 1 (8, 9): 2425 points, passed
+ 2 (26, 27): 2240 points, passed
+ 3 (5, 6): 1898 points, passed
+ 4 (2, 3): 1841 points, passed
+ 5 (35, 36): 1735 points, passed
+ 6 (28, 29): 1672 points, FAILED: median triangulation angle 2.71 deg is too small
+ 7 (3, 4): 1648 points, passed
+ 8 (4, 5): 1644 points, passed
+ 9 (34, 35): 1510 points, passed
+10 (6, 7): 1544 points, passed
+done (26, 27) none run 2
+done (8, 9) none run 1
+done (8, 9) none run 2
+done (26, 27) none run 1
+done (26, 27) none run 0
+done (8, 9) none run 0
+done (5, 6) none run 0
+done (26, 27) end run 0
+done (5, 6) none run 1
+done (8, 9) end run 2
+done (26, 27) end run 1
+done (5, 6) none run 2
+done (8, 9) end run 0
+done (5, 6) end run 2
+done (26, 27) end run 2
+done (5, 6) end run 1
+done (2, 3) none run 2
+done (2, 3) none run 0
+done (2, 3) none run 1
+done (8, 9) end run 1
+done (2, 3) end run 2
+done (35, 36) none run 0
+done (26, 27) every1 run 1
+done (26, 27) every1 run 2
+done (5, 6) every1 run 0
+done (35, 36) none run 1
+done (5, 6) end run 0
+done (35, 36) none run 2
+done (35, 36) end run 2
+done (26, 27) every1 run 0
+done (2, 3) end run 0
+done (8, 9) every1 run 0
+done (28, 29) none run 0
+done (2, 3) end run 1
+done (8, 9) every1 run 2
+done (8, 9) every1 run 1
+done (35, 36) end run 1
+done (28, 29) none run 1
+done (28, 29) none run 2
+done (5, 6) every1 run 2
+done (35, 36) end run 0
+done (5, 6) every1 run 1
+done (3, 4) none run 1
+done (3, 4) none run 0
+done (3, 4) none run 2
+done (28, 29) end run 0
+done (35, 36) every1 run 1
+done (2, 3) every1 run 1
+done (2, 3) every1 run 0
+done (2, 3) every1 run 2
+done (35, 36) every1 run 2
+done (3, 4) end run 2
+done (3, 4) end run 1
+done (4, 5) none run 0
+done (28, 29) end run 1
+done (4, 5) none run 1
+done (28, 29) end run 2
+done (28, 29) every1 run 1
+done (4, 5) none run 2
+done (34, 35) none run 1
+done (4, 5) end run 2
+done (3, 4) end run 0
+done (4, 5) end run 0
+done (34, 35) none run 0
+done (35, 36) every1 run 0
+done (34, 35) none run 2
+done (3, 4) every1 run 2
+done (3, 4) every1 run 1
+done (4, 5) end run 1
+done (6, 7) none run 0
+done (6, 7) none run 1
+done (6, 7) none run 2
+done (34, 35) end run 2
+done (34, 35) end run 1
+done (28, 29) every1 run 2
+done (28, 29) every1 run 0
+done (6, 7) end run 2
+done (3, 4) every1 run 0
+done (4, 5) every1 run 1
+done (34, 35) end run 0
+done (4, 5) every1 run 0
+done (34, 35) every1 run 0
+done (6, 7) end run 1
+done (6, 7) end run 0
+done (6, 7) every1 run 0
+done (4, 5) every1 run 2
+done (34, 35) every1 run 2
+done (6, 7) every1 run 2
+done (34, 35) every1 run 1
+done (6, 7) every1 run 1
+
+Median over 3 runs (courtyard):
+pair       rank  checks  registered        pos med cm        pos max cm       scan med cm  BA gain
+                                          none -> end       none -> end       none -> end
+(4, 5)        8    pass          38     1.11 ->  0.61     6.44 ->  3.72     1.92 ->  1.50     1.8x
+(5, 6)        3    pass          38     1.14 ->  0.62     3.93 ->  3.80     2.73 ->  1.38     1.9x
+(3, 4)        7    pass          38     0.78 ->  0.62     3.28 ->  3.61     1.67 ->  1.39     1.3x
+(35, 36)      5    pass          38     1.62 ->  0.65     7.65 ->  4.64     1.76 ->  1.46     2.5x
+(8, 9)        1    pass          38     1.66 ->  0.66    11.03 ->  3.88     2.24 ->  1.47     2.5x
+(26, 27)      2    pass          38     1.30 ->  0.68     7.36 ->  4.27     2.03 ->  1.43     1.9x
+(34, 35)      9    pass          38     1.65 ->  0.75     7.35 ->  4.00     2.54 ->  1.58     2.2x
+(6, 7)       10    pass          38     2.42 ->  0.77    13.61 ->  4.65     2.84 ->  1.65     3.2x
+(2, 3)        4    pass          38     1.81 ->  0.77    11.07 ->  3.69     2.26 ->  1.59     2.3x
+(28, 29)      6    FAIL          38     6.45 ->  1.26    20.42 -> 10.77     7.37 ->  1.83     5.1x
+
+Saved /home/saumya/mr/eth3d/full_run/results/courtyard_top10_seeds_ba_none_end_every1.json

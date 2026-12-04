@@ -63,8 +63,6 @@ from two_view_init import POOR_SEED_CONFIG
 initialize_seed(K, keypoints, matches, tracks, POOR_SEED_CONFIG, seed_pair=(3, 4))
 ```
 
-Each candidate is checked against other images: its rotation must agree with the rotations through third images, and points that other views contradict are removed.
-
 `eth3d_check.py` runs all of this on a real ETH3D scene. Its matching is a temporary stand-in for the feature module.
 
 `seed_evaluation.py` compares a seed against ground truth: rotation and translation error, point error caused by the pose alone, and distance to a laser scan.
@@ -284,7 +282,7 @@ It needs a display, so run it on your own machine (copy the results folder over)
 
 ## Final Experiments
 
-All scripts reuse saved feature handoffs, run each condition several times (PnP random seeds 0-4), and use reference poses and scans only for grading, and write a JSON file plus a median table. Grading (`experiment_common.py`) reports camera position and rotation error after Sim(3) alignment, the median distance of the points to the scan, and the Chamfer distance (`chamfer_distance` in `reconstruction_evaluation.py`): the mean of accuracy (point to nearest scan point) and completeness (scan point to nearest reconstructed point), with the full evaluation scan voxel-downsampled once to 5 cm. Both directions use the identical fixed reference set; there is no reconstruction-dependent crop. One-way scan medians remain distances to the original full-resolution scan.
+The experiment scripts reuse saved feature handoffs and evaluate reconstructions against reference poses and scans. Camera position and rotation errors use the same Sim(3) alignment. The current report uses median and mean point-to-scan distances against the full-resolution scan, plus accuracy within 2, 5 and 10 cm. The symmetric Chamfer implementation remains available for the earlier full-scan evaluation, but is not used in the report.
 
 **Image order** (`run_order_experiment.py`): re-indexes the images in the original order or a random shuffle and reruns the seed and incremental stages, with exhaustive matching (all pairs) and with sequential matching (each image matched only to the next `--window` images in the given order).
 
@@ -316,41 +314,25 @@ python3 run_pipeline.py ../data/tnt/truck_every3 --scale 1.0 --out ../data/tnt_o
 
 - [Foundations of Computer Vision](https://visionbook.mit.edu/) — Antonio Torralba, Phillip Isola, William T. Freeman (MIT Press, 2024)
 
-## Validated fixed-reference final evaluation
+## Final report and evaluation snapshots
 
-The final report uses the full aligned courtyard evaluation scan, voxelised once
-at 0.05 m, for both unsquared Chamfer directions. All 70 unique courtyard
-conditions and both cached COLMAP models use the same 690,625 reference points.
-See report/evidence/fixed_reference_manifest.json for the reference hash,
-validated source snapshot, versions and run identity.
+The current report covers ETH3D courtyard using standard seed point-count and
+parallax checks. Truck experiments and the earlier symmetric Chamfer evaluation
+remain available in the code, but are outside the report scope.
 
-To repeat the evaluation from cached feature handoffs and COLMAP models:
+Report tables read `report/evidence/standard_checks/`. See `report/README.md`
+for metric definitions, source snapshots, repeat commands and figure generation.
+Position and rotation use the same camera-centre Sim(3) alignment. Point accuracy
+uses the original full-resolution laser scan. Errors on partial reconstructions
+must be read alongside registration and valid-run counts.
 
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python rescore_final_experiments.py --data-root /path/to/eth3d --output /path/to/fixed_reference --workers 4
+Build tables and the PDF:
 
-The runner saves all individual reconstructions alongside the output JSON, so
-future metrics can be recomputed without rerunning geometry. It does not refit
-COLMAP or re-extract features. It needs NumPy, SciPy, OpenCV and pycolmap; the
-validated versions and Python version are in the manifest.
-
-Truck reference poses are COLMAP estimates in arbitrary model units.
-Position percentages divide by the full 84-view reference camera extent for
-every condition; they never divide by the surviving subset's extent.
-Console distance columns use raw reference units (metres for courtyard,
-arbitrary model units for Truck), not a universal centimetre label. Runs
-with fewer than three registered reference cameras have no camera-error
-metric. Report both registration coverage and valid metric counts.
+    python3 report/generate_tables.py
+    ./report/build_report.sh
 
 Verification:
 
     python -m unittest discover
 
-This includes analytic zero-distance, symmetry, missing-region, empty-cloud
-and fixed-reference-normalisation checks.
-
-Build the report:
-
-    ./report/build_report.sh
-
-The author line currently identifies Team SMS. Confirm team author details
-before submission. No experiment or figure needs agent instruction files.
+The author line identifies Team SMS. Check team author details before submission.

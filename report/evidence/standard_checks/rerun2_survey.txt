@@ -1,0 +1,16 @@
+338 ranked pairs: 324 pass, 14 fail
+  fail:   8 x median triangulation angle...
+  fail:   3 x only 0 points...
+  fail:   1 x only 2 points...
+  fail:   1 x only 8 points...
+  fail:   1 x only 16 points...
+             pairs  angle med  rot err    t err  reproj px   scan m
+pass           324     13.543    0.221    0.357      0.064    0.031
+fail            14      2.171    0.079    1.567      0.072    0.149
+rank 1-10       10      5.316    0.020    0.190      0.026    0.017   pass 9/10
+rank 11-50       40     10.548    0.046    0.202      0.036    0.011   pass 36/40
+rank 51-150     100     12.775    0.142    0.366      0.060    0.025   pass 94/100
+rank 151-338     188     14.702    0.486    0.475      0.073    0.048   pass 185/188
+Top 10 by quality (pass): (34, 36) r24 t0.95, (4, 7) r26 t0.12, (3, 6) r20 t0.09, (2, 5) r25 t0.06, (26, 27) r2 t0.10, (2, 6) r31 t0.36, (5, 7) r16 t0.09, (3, 7) r32 t0.01, (35, 36) r5 t0.12, (2, 4) r14 t0.14
+
+Saved /home/saumya/mr/eth3d/full_run/results/courtyard_seed_survey.json

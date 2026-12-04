@@ -16,7 +16,7 @@ import cairosvg
 import figure_style as style
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE.parent / "evidence" / "courtyard_ba_ablation.json"
+DATA = HERE.parent / "evidence" / "standard_checks" / "courtyard_ba_ablation.json"
 SCHEDULES = [("none", "No BA"), ("end", "At end"),
              ("every5", "Every 5 + end"), ("every1", "Every image")]
 
@@ -48,8 +48,9 @@ def main():
     ax.set_xticks(range(4), [label for _, label in SCHEDULES])
     ax.set_ylabel("Median camera-position\nerror (cm)")
     ax.set_xlabel("BA schedule")
-    ax.set_ylim(0, 2.05)
-    ax.set_yticks([0, 0.5, 1.0, 1.5, 2.0])
+    upper = max(2.05, float(np.ceil(max(r["position_median_cm"] for r in rows) * 1.15 * 2) / 2))
+    ax.set_ylim(0, upper)
+    ax.set_yticks(np.arange(0, upper + 0.01, 0.5))
     ax.set_xlim(-0.45, 3.45)
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper right", frameon=True, framealpha=1,

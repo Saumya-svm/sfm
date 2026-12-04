@@ -1,0 +1,127 @@
+11 (1, 2): 1519 points, passed
+19 (0, 24): 1132 points, FAILED: median triangulation angle 2.49 deg is too small
+29 (16, 17): 921 points, FAILED: median triangulation angle 3.00 deg is too small
+37 (18, 19): 750 points, FAILED: median triangulation angle 2.64 deg is too small
+44 (14, 16): 703 points, FAILED: median triangulation angle 2.10 deg is too small
+55 (15, 16): 575 points, FAILED: only 0 points passed filtering
+90 (0, 23): 347 points, FAILED: only 0 points passed filtering
+136 (36, 37): 222 points, FAILED: only 0 points passed filtering
+269 (12, 14): 20 points, FAILED: only 2 points passed filtering
+324 (21, 22): 34 points, FAILED: only 8 points passed filtering
+338 (25, 35): 21 points, FAILED: only 16 points passed filtering
+done (1, 2) end run 2
+done (1, 2) none run 2
+done (1, 2) none run 0
+done (1, 2) none run 1
+done (0, 24) none run 1
+done (0, 24) none run 0
+done (0, 24) none run 2
+done (16, 17) none run 2
+done (16, 17) none run 1
+done (16, 17) none run 0
+done (1, 2) end run 1
+done (0, 24) end run 0
+done (0, 24) end run 1
+done (18, 19) none run 0
+done (1, 2) every1 run 0
+done (1, 2) every1 run 1
+done (0, 24) end run 2
+done (1, 2) end run 0
+done (18, 19) none run 2
+done (18, 19) none run 1
+done (16, 17) end run 2
+done (16, 17) end run 1
+done (16, 17) end run 0
+done (14, 16) none run 0
+done (14, 16) none run 1
+done (14, 16) none run 2
+done (0, 24) every1 run 0
+done (18, 19) end run 0
+done (1, 2) every1 run 2
+done (18, 19) end run 1
+done (16, 17) every1 run 2
+done (0, 24) every1 run 2
+done (18, 19) end run 2
+done (15, 16) none run 0
+done (16, 17) every1 run 0
+done (15, 16) none run 1
+done (15, 16) none run 2
+done (16, 17) every1 run 1
+done (14, 16) end run 0
+done (14, 16) end run 1
+done (14, 16) end run 2
+done (0, 24) every1 run 1
+done (0, 23) none run 1
+done (18, 19) every1 run 2
+done (0, 23) none run 0
+done (0, 23) none run 2
+done (18, 19) every1 run 1
+done (18, 19) every1 run 0
+done (15, 16) end run 0
+done (14, 16) every1 run 0
+done (0, 23) end run 0
+done (14, 16) every1 run 2
+done (15, 16) end run 1
+done (15, 16) end run 2
+done (36, 37) none run 0
+done (14, 16) every1 run 1
+done (0, 23) end run 1
+done (12, 14) none run 0
+done (12, 14) none run 1
+done (12, 14) none run 2
+done (36, 37) none run 1
+done (12, 14) end run 0
+done (12, 14) end run 1
+done (12, 14) end run 2
+done (12, 14) every1 run 0
+done (12, 14) every1 run 2
+done (21, 22) none run 0
+done (21, 22) none run 1
+done (21, 22) none run 2
+done (21, 22) end run 0
+done (21, 22) end run 1
+done (12, 14) every1 run 1
+done (21, 22) end run 2
+done (21, 22) every1 run 0
+done (21, 22) every1 run 1
+done (21, 22) every1 run 2
+done (25, 35) none run 0
+done (25, 35) none run 1
+done (25, 35) none run 2
+done (25, 35) end run 0
+done (25, 35) end run 1
+done (25, 35) end run 2
+done (25, 35) every1 run 0
+done (25, 35) every1 run 2
+done (25, 35) every1 run 1
+done (36, 37) none run 2
+done (0, 23) end run 2
+done (15, 16) every1 run 0
+done (15, 16) every1 run 1
+done (36, 37) end run 0
+done (15, 16) every1 run 2
+done (36, 37) end run 2
+done (36, 37) end run 1
+done (0, 23) every1 run 1
+done (0, 23) every1 run 0
+done (0, 23) every1 run 2
+done (36, 37) every1 run 0
+done (36, 37) every1 run 1
+done (36, 37) every1 run 2
+
+Median over 3 runs (courtyard):
+pair       rank  checks  registered        pos med cm        pos max cm       scan med cm  BA gain
+                                          none -> end       none -> end       none -> end
+(1, 2)       11    pass          38     1.83 ->  0.68    11.72 ->  4.30     2.30 ->  1.62     2.7x
+(16, 17)     29    FAIL          38     2.86 ->  0.97     8.46 ->  4.50     3.70 ->  1.69     3.0x
+(0, 24)      19    FAIL          38     3.09 ->  1.26    12.70 ->  8.11     3.58 ->  1.76     2.4x
+(18, 19)     37    FAIL          38     3.73 ->  1.64    17.78 -> 11.44     5.67 ->  2.22     2.3x
+(14, 16)     44    FAIL          38     9.21 ->  7.34    21.97 -> 19.71     5.58 ->  4.46     1.3x
+(15, 16)     55    FAIL          38    17.95 -> 13.43    50.34 -> 42.16    21.29 -> 17.31     1.3x
+(36, 37)    136    FAIL          38    17.79 -> 14.03    39.48 -> 32.37    20.69 -> 16.41     1.3x
+(0, 23)      90    FAIL          23    27.61 -> 23.34  117.44 -> 105.66    57.65 -> 46.24     1.2x
+(12, 14)    269    FAIL         nan      nan ->   nan      nan ->   nan      nan ->   nan     nanx
+(21, 22)    324    FAIL         nan      nan ->   nan      nan ->   nan      nan ->   nan     nanx
+(25, 35)    338    FAIL         nan      nan ->   nan      nan ->   nan      nan ->   nan     nanx
+
+Saved /home/saumya/mr/eth3d/full_run/results/courtyard_seed_groups_seeds_ba_none_end_every1.json

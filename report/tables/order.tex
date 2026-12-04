@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllrrr}
+\toprule
+Matching (window) & Order & BA & Registered & Pos. med (cm) & Rot. med ($^\circ$) \\
+\midrule
+Exhaustive & Original & None & 38/38 & 1.60 & 0.097 \\
+Exhaustive & Original & At end & 38/38 & 0.74 & 0.042 \\
+Exhaustive & Shuffled & None & 38/38 & 1.75 & 0.148 \\
+Exhaustive & Shuffled & At end & 38/38 & 0.82 & 0.047 \\
+Sequential (3) & Original & None & 16/38 & 1.46 & 0.169 \\
+Sequential (3) & Original & At end & 16/38 & 1.58 & 0.217 \\
+Sequential (3) & Shuffled & None & 11/38 & 1.12 & 0.190 \\
+Sequential (3) & Shuffled & At end & 11/38 & 0.83 & 0.184 \\
+Sequential (5) & Original & None & 16/38 & 2.59 & 0.258 \\
+Sequential (5) & Original & At end & 16/38 & 0.93 & 0.078 \\
+Sequential (5) & Shuffled & None & 29/38 & 2.04 & 0.190 \\
+Sequential (5) & Shuffled & At end & 29/38 & 1.39 & 0.126 \\
+\bottomrule
+\end{tabular}
+\caption{Image-order comparison: medians over five runs; shuffled conditions use five permutations. Errors describe only the registered cameras.}
+\label{tab:order}
+\end{table}

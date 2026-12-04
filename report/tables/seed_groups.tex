@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+& \multicolumn{3}{c}{No BA} & \multicolumn{3}{c}{At end} & \multicolumn{3}{c}{Every image} \\
+Group (seeds) & Reg. & Pos. & Valid & Reg. & Pos. & Valid & Reg. & Pos. & Valid \\
+\midrule
+Passing (10) & 38/38 & 1.64 & 10/10 & 38/38 & 0.67 & 10/10 & 38/38 & 0.56 & 10/10 \\
+Too few points (5) & 38/38 & 17.95 & 3/5 & 38/38 & 14.03 & 3/5 & 38/38 & 0.65 & 3/5 \\
+Small angle (5) & 38/38 & 3.73 & 5/5 & 38/38 & 1.26 & 5/5 & 38/38 & 0.91 & 5/5 \\
+Both checks fail (1) & No growth & n/a & 0/1 & No growth & n/a & 0/1 & No growth & n/a & 0/1 \\
+\bottomrule
+\end{tabular}
+\caption{Seed-group medians: registered images and median camera-position error (cm), first over alignable runs per seed and then across valid seeds. Valid counts give seeds with at least one alignable run. Both registration and error summaries are conditional on these seeds; failed seeds stay in the denominator. Each seed has three runs per schedule.}
+\label{tab:seed_groups}
+\end{table}

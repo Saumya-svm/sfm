@@ -1,0 +1,106 @@
+{
+  "captured_utc": "2026-12-04T18:09:15.057055+00:00",
+  "dataset": "ETH3D courtyard",
+  "n_images": 38,
+  "image_scale": 0.25,
+  "code_commit": "d48ede53d0cdf7912077aafb5e5165888d8eaa52",
+  "seed_checks": "Standard point filters, >=20 retained points, >=3 degree median angle; rotation-cycle and other-view checks removed",
+  "pose_alignment": "One camera-centre Umeyama Sim(3) for positions, rotations and points",
+  "point_reference": "Original full-resolution aligned laser scan; prediction-to-scan distances only in report",
+  "seed_groups": {
+    "passing": 10,
+    "point_count_only": 5,
+    "angle_only": 5,
+    "both": 1
+  },
+  "repeats": {
+    "schedule": 5,
+    "calibration": 5,
+    "order": 5,
+    "per_seed": 3,
+    "colmap": 1
+  },
+  "runtime": "Separate earlier 2194-point-seed measurements, not concurrent worker timings",
+  "files": {
+    "courtyard_ba_ablation.json": {
+      "sha256": "16e425798eb355bbcb4e73d3cacb0007988da35fc979173c64fdcd5b25b53a7d",
+      "bytes": 10439
+    },
+    "courtyard_intrinsics_experiment.json": {
+      "sha256": "516c2f3f36fab216155a3a93378e03e982719e6c03666ad2aba499b64cf006c3",
+      "bytes": 21836
+    },
+    "courtyard_order_experiment_window3.json": {
+      "sha256": "7a48cb3ab0b6ef4538491c6ea8e54ed44b258cf8b0c806a35e7662750f4cbc11",
+      "bytes": 44336
+    },
+    "courtyard_order_experiment_window5.json": {
+      "sha256": "6e440d49f3b69d8f2ae244e3a4c4ab340e41327aa7755c67133022387f48559c",
+      "bytes": 44324
+    },
+    "courtyard_seed_0_24_ba_ablation.json": {
+      "sha256": "46fb731545671b73a73f2c9cc755d9cc8e6127d05f406809fb5c0493d5392619",
+      "bytes": 7794
+    },
+    "courtyard_seed_groups_seeds_ba_none_end_every1.json": {
+      "sha256": "312e50ed47f3239548c91b23ed25eabe2ef4d22d46547693f139070979ecbd17",
+      "bytes": 40328
+    },
+    "courtyard_seed_survey.json": {
+      "sha256": "4a2f8177317ddfb9bb42d8eac5158bf3a5bb2c89171e8c9a8bb76094e8420a5b",
+      "bytes": 136576
+    },
+    "courtyard_top10_seeds_ba_none_end_every1.json": {
+      "sha256": "af37948cfb22765fc24e2002ef0375ee535e7c86721a832abd0ea4e5fd2fe195",
+      "bytes": 39340
+    },
+    "idle_runtime.json": {
+      "sha256": "b98222503235f5afd7fac78b1534ccf3768451e87de55dbda99a5d9b87892ada",
+      "bytes": 506
+    },
+    "idle_runtime.txt": {
+      "sha256": "164787270f3dbe07895c904e244aa7dc67f614c1e8e26ebd6b700df5f32f9a86",
+      "bytes": 217
+    },
+    "rerun2_ba_schedules.txt": {
+      "sha256": "a5e0c7981712469cc14f698f4713b0b9cc9a8c3b9186e9bc894f395260a64ffa",
+      "bytes": 1413
+    },
+    "rerun2_intrinsics.txt": {
+      "sha256": "f5f62fc1eabe47ee8b6c8a23b58a970f4c19c8e3d51f1f17650dbaeb82f3270d",
+      "bytes": 84028
+    },
+    "rerun2_order_w3.txt": {
+      "sha256": "fc94f6a645c4238fc9f8e13e79f91648472758ec321995e5ab0f76082e850acc",
+      "bytes": 3646
+    },
+    "rerun2_order_w5.txt": {
+      "sha256": "21f290884474f8b4279c358880be3e94fc93b8bdcb05cb0623d7b9e2d5961694",
+      "bytes": 3648
+    },
+    "rerun2_seed_0_24.txt": {
+      "sha256": "1f8951b79bbb4140b4e49f5a81e961301bc432b884df74a05b628829923c17fd",
+      "bytes": 1132
+    },
+    "rerun2_seed_groups.txt": {
+      "sha256": "9b4271eefb87a2155069a79c8805a2c5f6752f9272f53eacd678ce4bc20e93f3",
+      "bytes": 4625
+    },
+    "rerun2_survey.txt": {
+      "sha256": "3221d4733503fda224606acea34d89748fde96fb56de7ebbcbd9c1ff9d281292",
+      "bytes": 1021
+    },
+    "rerun2_top10.txt": {
+      "sha256": "ecd082fde609ad5bb1c0f2f8337abc8a5da99de5325be78c3a71ffdc2a6c3b1d",
+      "bytes": 3844
+    },
+    "seed_plot.npz": {
+      "sha256": "c6acab626bd216a5972c57189dd3b4838d66b183b4bcd1686eaabf3cf83af8fa",
+      "bytes": 599024
+    },
+    "unit_tests.txt": {
+      "sha256": "0b93178867787cd3a71a2e7426fe670ff9c86fe66c86bc42d736d47509f3d896",
+      "bytes": 182
+    }
+  }
+}

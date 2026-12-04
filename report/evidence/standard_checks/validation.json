@@ -1,0 +1,14 @@
+{
+  "unit_tests": 82,
+  "unit_tests_passed": true,
+  "main_pages": 7,
+  "limitations_pages": 1,
+  "reference_pages": 1,
+  "appendix_pages": 2,
+  "total_pages": 11,
+  "latex_warnings": 0,
+  "words_outside_horizontal_margins": 0,
+  "submission_markers_checked": true,
+  "all_pages_rendered_and_reviewed": true,
+  "pdf_sha256": "78c81f8731f742aec31cfadfbfad50dd8fe4c5e624ea39007ace62dd455cdddc"
+}

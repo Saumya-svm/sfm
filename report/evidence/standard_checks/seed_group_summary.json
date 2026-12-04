@@ -1,0 +1,82 @@
+{
+  "Passing": {
+    "none": {
+      "valid_seeds": 10,
+      "total_seeds": 10,
+      "reg": 38.0,
+      "pos": 1.6361434639441845
+    },
+    "end": {
+      "valid_seeds": 10,
+      "total_seeds": 10,
+      "reg": 38.0,
+      "pos": 0.6716169875803566
+    },
+    "every1": {
+      "valid_seeds": 10,
+      "total_seeds": 10,
+      "reg": 38.0,
+      "pos": 0.5639122219503262
+    }
+  },
+  "Too few points": {
+    "none": {
+      "valid_seeds": 3,
+      "total_seeds": 5,
+      "reg": 38,
+      "pos": 17.952151648623747
+    },
+    "end": {
+      "valid_seeds": 3,
+      "total_seeds": 5,
+      "reg": 38,
+      "pos": 14.028660336813854
+    },
+    "every1": {
+      "valid_seeds": 3,
+      "total_seeds": 5,
+      "reg": 38,
+      "pos": 0.6519463291414683
+    }
+  },
+  "Small angle": {
+    "none": {
+      "valid_seeds": 5,
+      "total_seeds": 5,
+      "reg": 38,
+      "pos": 3.7333135071527224
+    },
+    "end": {
+      "valid_seeds": 5,
+      "total_seeds": 5,
+      "reg": 38,
+      "pos": 1.263130623088772
+    },
+    "every1": {
+      "valid_seeds": 5,
+      "total_seeds": 5,
+      "reg": 38,
+      "pos": 0.9114074964707033
+    }
+  },
+  "Both checks fail": {
+    "none": {
+      "valid_seeds": 0,
+      "total_seeds": 1,
+      "reg": null,
+      "pos": null
+    },
+    "end": {
+      "valid_seeds": 0,
+      "total_seeds": 1,
+      "reg": null,
+      "pos": null
+    },
+    "every1": {
+      "valid_seeds": 0,
+      "total_seeds": 1,
+      "reg": null,
+      "pos": null
+    }
+  }
+}

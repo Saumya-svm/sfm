@@ -1,0 +1,24 @@
+Seed pair (0, 24): 1132 points
+done none run 3: 3.29 cm, 20 s
+done none run 4: 3.09 cm, 21 s
+done none run 2: 7.10 cm, 20 s
+done none run 1: 2.22 cm, 21 s
+done none run 0: 3.09 cm, 21 s
+done end run 4: 1.08 cm, 83 s
+done end run 1: 0.83 cm, 93 s
+done end run 2: 5.70 cm, 96 s
+done end run 0: 1.26 cm, 104 s
+done end run 3: 1.05 cm, 103 s
+done every1 run 2: 0.58 cm, 123 s
+done every1 run 3: 0.58 cm, 134 s
+done every1 run 0: 0.58 cm, 150 s
+done every1 run 1: 0.68 cm, 165 s
+done every1 run 4: 0.69 cm, 170 s
+
+Median over 5 runs (courtyard):
+schedule    registered       points    reproj px   pos med cm   pos max cm  rot med deg  scan med cm  within 5 cm    runtime s
+none                38        26327        0.246         3.09         5.66        0.217         3.52         0.62           21
+end                 38        26179        0.166         1.08         6.48        0.053         1.70         0.76           96
+every1              38        26255        0.166         0.58         4.16        0.033         1.53         0.77          150
+
+Saved /home/saumya/mr/eth3d/full_run/results/courtyard_seed_0_24_ba_ablation.json

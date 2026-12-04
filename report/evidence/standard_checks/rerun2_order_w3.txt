@@ -1,0 +1,53 @@
+done exhaustive shuffled none run 1: 38/38 registered
+done exhaustive shuffled none run 2: 38/38 registered
+done exhaustive shuffled none run 3: 38/38 registered
+done exhaustive shuffled none run 0: 38/38 registered
+done exhaustive shuffled none run 4: 38/38 registered
+done exhaustive original none run 2: 38/38 registered
+done exhaustive original none run 3: 38/38 registered
+done exhaustive original none run 0: 38/38 registered
+done exhaustive original none run 1: 38/38 registered
+done exhaustive original none run 4: 38/38 registered
+done sequential original none run 0: 16/38 registered
+done exhaustive original end run 3: 38/38 registered
+done sequential original none run 2: 16/38 registered
+done sequential original none run 3: 16/38 registered
+done sequential original none run 4: 16/38 registered
+done sequential original none run 1: 16/38 registered
+done exhaustive original end run 4: 38/38 registered
+done exhaustive shuffled end run 4: 38/38 registered
+done sequential shuffled none run 2: 11/38 registered
+done sequential shuffled none run 1: 16/38 registered
+done sequential shuffled none run 0: 12/38 registered
+done sequential shuffled none run 3: 10/38 registered
+done sequential original end run 2: 16/38 registered
+done sequential shuffled none run 4: 4/38 registered
+done sequential original end run 0: 16/38 registered
+done sequential shuffled end run 2: 11/38 registered
+done sequential original end run 1: 16/38 registered
+done sequential shuffled end run 4: 4/38 registered
+done sequential shuffled end run 1: 16/38 registered
+done sequential original end run 4: 16/38 registered
+done sequential original end run 3: 16/38 registered
+done exhaustive shuffled end run 0: 38/38 registered
+done sequential shuffled end run 0: 12/38 registered
+done sequential shuffled end run 3: 10/38 registered
+done exhaustive original end run 1: 38/38 registered
+done exhaustive original end run 0: 38/38 registered
+done exhaustive shuffled end run 2: 38/38 registered
+done exhaustive original end run 2: 38/38 registered
+done exhaustive shuffled end run 1: 38/38 registered
+done exhaustive shuffled end run 3: 38/38 registered
+
+Median over 5 runs (courtyard, sequential window 3):
+condition                  ok runs   registered       points  pos med ref  pos max ref  rot med deg scan med ref  chamfer ref acc mean refcomp mean ref
+exhaustive original none     5/5             38        26262      0.01597      0.08467        0.097      0.01944      0.45764      0.22427      0.69714
+exhaustive original end      5/5             38        26227      0.00741      0.03694        0.042      0.01507      0.45597      0.21893      0.69569
+exhaustive shuffled none     5/5             38        26246      0.01745      0.08697        0.148      0.01782      0.46201      0.22564      0.69723
+exhaustive shuffled end      5/5             38        26190      0.00817      0.04456        0.047      0.01564      0.45803      0.21585      0.69559
+sequential original none     5/5             16        11815      0.01455      0.04904        0.169      0.04028      1.35839      0.27900      2.43777
+sequential original end      5/5             16        11807      0.01576      0.05157        0.217      0.02579      1.36094      0.27207      2.45019
+sequential shuffled none     5/5             11         6090      0.01119      0.03016        0.190      0.01816      3.98480      0.06683      7.89909
+sequential shuffled end      5/5             11         6090      0.00830      0.03145        0.184      0.01421      3.97902      0.06233      7.89273
+
+Saved /home/saumya/mr/eth3d/full_run/results/courtyard_order_experiment_window3.json

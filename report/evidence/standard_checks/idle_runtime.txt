@@ -1,0 +1,4 @@
+2026-12-04 14:44:07 UTC
+no BA           total    6.6 s   of which BA    0.0 s in 0 runs
+BA at end       total   15.0 s   of which BA    7.4 s in 1 runs
+BA every image  total   77.6 s   of which BA   48.6 s in 36 runs

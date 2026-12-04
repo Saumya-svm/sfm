@@ -1,0 +1,25 @@
+{
+  "source": "Recorded single-process terminal output, 2026-12-04 14:44 UTC",
+  "seed_pair": [
+    26,
+    27
+  ],
+  "seed_points": 2194,
+  "runs_per_schedule": 1,
+  "runtime_s": {
+    "none": 6.6,
+    "end": 15.0,
+    "every1": 77.6
+  },
+  "ba_time_s": {
+    "none": 0.0,
+    "end": 7.4,
+    "every1": 48.6
+  },
+  "ba_runs": {
+    "none": 0,
+    "end": 1,
+    "every1": 36
+  },
+  "scope": "Earlier seed filtering; same incremental and BA configuration. Not timings of the final standard-check reruns."
+}
