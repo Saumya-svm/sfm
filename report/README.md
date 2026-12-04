@@ -1,8 +1,11 @@
 # Final report
 
-The framework is in final_report.tex and follows the course format: A4,
-11-point article, 2 cm margins. Red TODO markers and pending result entries
-make this a draft, not a finished submission.
+The base narrative now covers introduction, related work, formulation, the
+complete method and experimental setup. Results explain BA schedule and seed
+ablations. Intrinsics, image-order, COLMAP, Chamfer, author details, final code
+revision and dependency versions remain pending. Per-run JSON records and a
+provenance manifest are included in evidence/. Tables are aggregated from these
+records. Source hashes identify inspected code, not proven historical run code.
 
 ## Build on NLTM
 

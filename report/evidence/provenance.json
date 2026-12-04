@@ -1,0 +1,65 @@
+{
+  "note": "No new runs. Code hashes identify the inspected working snapshot, not the proven historical version used for earlier runs.",
+  "repository_head": "9b35e3551007390106a1d1480c7a4169e18e71c4",
+  "evidence": [
+    {
+      "path": "courtyard_ba_ablation.json",
+      "original": "/home/saumya/mr/eth3d/full_run/results/courtyard_ba_ablation.json",
+      "sha256": "f954cd50f5a070df954c6461bcdc9c2df445f19574ab1806c873abc5d7aa60bf"
+    },
+    {
+      "path": "courtyard_seed_0_24_ba_ablation.json",
+      "original": "/home/saumya/mr/eth3d/full_run/results/courtyard_seed_0_24_ba_ablation.json",
+      "sha256": "7a6267ab48af176712cd5431f4869c10c60439bae966271c92c508b997211831"
+    },
+    {
+      "path": "courtyard_top10_seeds_ba.json",
+      "original": "/home/saumya/mr/eth3d/full_run/results/courtyard_top10_seeds_ba.json",
+      "sha256": "b51d68dd3856e3d22efc3a101ec66895cfd2164f7e723b7554ffb60ad7edf92f"
+    }
+  ],
+  "inspected_code": [
+    {
+      "path": "features.py",
+      "sha256": "11d0e8c4a8d353a519c48dd736e2a48742117c21928a710b932bd7ff4fa4a30d"
+    },
+    {
+      "path": "two_view_init.py",
+      "sha256": "cc3f0115908075a29dc585c285a52c48fe71787878d1457d202a2bd9d8a8e459"
+    },
+    {
+      "path": "incremental_sfm.py",
+      "sha256": "e5e19f121ad9f40bceba76aa2b570a80b6be9654e901248ed1952040d3f7fb87"
+    },
+    {
+      "path": "bundle_adjustment.py",
+      "sha256": "76b87f3a1251896503060660c77b4a4da2fdb84e18f76f436270db1eb9203bb4"
+    },
+    {
+      "path": "run_ba_ablation.py",
+      "sha256": "5fd375a51d2296b54f54aa45186de26ae9298fa9a88bcfb23244b54c53083d10"
+    },
+    {
+      "path": "reconstruction_evaluation.py",
+      "sha256": "daaf03957f331dd8c72e309a4346e1cd30228746d003e29f47595c8695f0d9c1"
+    }
+  ],
+  "literature": [
+    {
+      "title": "SIFT",
+      "url": "https://www.cs.ubc.ca/~lowe/papers/ijcv04.pdf"
+    },
+    {
+      "title": "Structure-from-Motion Revisited",
+      "url": "https://demuc.de/papers/schoenberger2016sfm.pdf"
+    },
+    {
+      "title": "Bundle Adjustment: A Modern Synthesis",
+      "url": "https://lear.inrialpes.fr/people/triggs/pubs/Triggs-va99.pdf"
+    },
+    {
+      "title": "ETH3D",
+      "url": "https://www.eth3d.net/data/schoeps2017cvpr.pdf"
+    }
+  ]
+}
