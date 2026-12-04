@@ -30,11 +30,6 @@ class InitConfig:
     min_median_angle_deg: float = 3.0  # median parallax a seed must have
     max_seed_candidates: int = 10  # pairs to compare; more are tried only if all fail
     target_seed_angle_deg: float = 16.0  # parallax beyond this earns a seed no credit
-    max_cycle_rotation_deg: float = 5.0  # disagreement with rotations via other images
-    max_cycle_views: int = 5  # third images used for that comparison
-    min_view_inlier_ratio: float = 0.5  # median PnP inlier ratio over other images
-    max_verification_views: int = 3  # other images used to verify a seed
-    min_verification_points: int = 12  # seed points another image must see to be used
 
 
 # For the poor-seed experiment: lets a forced near-identical pair through the
@@ -42,8 +37,6 @@ class InitConfig:
 POOR_SEED_CONFIG = InitConfig(
     min_triangulation_angle_deg=0.0,
     min_median_angle_deg=0.0,
-    max_cycle_rotation_deg=180.0,
-    min_view_inlier_ratio=0.0,
 )
 
 # recoverPose ignores points further than this many baselines away, 50 by default.
@@ -82,17 +75,10 @@ def initialize_seed(K, keypoints, matches, tracks, config=None, seed_pair=None):
 
     attempts = []
     best = None
-    rotation_cache = {}
     for candidate in candidates:
         if best is not None and len(attempts) >= config.max_seed_candidates:
             break
         result = _reconstruct_pair(candidate, K, config)
-        if result["failure"] is None:
-            _check_rotation_cycles(
-                result, candidate["pair"], K, keypoints, matches, config, rotation_cache
-            )
-        if result["failure"] is None:
-            _verify_with_other_views(result, candidate["pair"], K, keypoints, tracks, config)
         succeeded = result["failure"] is None
         attempts.append(
             {
@@ -119,147 +105,6 @@ def initialize_seed(K, keypoints, matches, tracks, config=None, seed_pair=None):
     }
     diagnostics = {**best["stats"], "attempts": attempts}
     return camera_poses, best["points3d"], (image_i, image_j), diagnostics
-
-
-def _check_rotation_cycles(result, pair, K, keypoints, matches, config, cache):
-    """Reject a pose whose rotation disagrees with the route through other images.
-
-    Two views alone cannot expose a wrong pose: false matches from repeated
-    structure can agree on one, and every point then passes the two-view
-    filters. The rotation i -> k -> j uses different matches, so it still shows
-    the true rotation i -> j. On real data this difference closely tracks the
-    true rotation error.
-
-    One route cannot show which side of its triangle is wrong, so rejecting
-    takes at least two routes. A pair with fewer is left as it is.
-    """
-    image_i, image_j = pair
-    images = {image_id for key in matches for image_id in key} - {image_i, image_j}
-    partners = []
-    for image_k in images:
-        strength = min(_match_count(matches, image_i, image_k), _match_count(matches, image_k, image_j))
-        if strength >= config.min_seed_matches:
-            partners.append((strength, image_k))
-    partners.sort(key=lambda partner: partner[0], reverse=True)
-
-    errors = []
-    for _, image_k in partners[: config.max_cycle_views]:
-        R_ik = _relative_rotation(image_i, image_k, K, keypoints, matches, config, cache)
-        R_kj = _relative_rotation(image_k, image_j, K, keypoints, matches, config, cache)
-        if R_ik is not None and R_kj is not None:
-            difference = R_kj @ R_ik @ result["R"].T
-            errors.append(float(np.degrees(np.linalg.norm(cv2.Rodrigues(difference)[0]))))
-
-    cycle_error = float(np.median(errors)) if errors else None
-    result["stats"]["cycle_rotation_error_deg"] = cycle_error
-    if len(errors) >= 2 and cycle_error > config.max_cycle_rotation_deg:
-        result["failure"] = f"rotation disagrees with other images by {cycle_error:.1f} deg"
-
-
-def _match_count(matches, image_a, image_b):
-    pair_matches = matches.get((image_a, image_b), matches.get((image_b, image_a)))
-    return 0 if pair_matches is None else len(pair_matches)
-
-
-def _relative_rotation(image_a, image_b, K, keypoints, matches, config, cache):
-    """Return the rotation from image_a to image_b, or None if it cannot be found."""
-    key = (image_a, image_b) if (image_a, image_b) in matches else (image_b, image_a)
-    if key not in cache:
-        cache[key] = _estimate_rotation(key, K, keypoints, matches[key], config)
-    rotation = cache[key]
-    if rotation is None:
-        return None
-    return rotation if key == (image_a, image_b) else rotation.T
-
-
-def _estimate_rotation(pair, K, keypoints, pair_matches, config):
-    image_i, image_j = pair
-    K_i, K_j = _intrinsics(K, image_i), _intrinsics(K, image_j)
-    norm_i = _normalize(keypoints[image_i][pair_matches[:, 0]], K_i)
-    norm_j = _normalize(keypoints[image_j][pair_matches[:, 1]], K_j)
-    try:
-        E, mask = cv2.findEssentialMat(
-            norm_i,
-            norm_j,
-            np.eye(3),
-            method=cv2.RANSAC,
-            prob=config.ransac_confidence,
-            threshold=_normalized_threshold(K_i, K_j, config),
-        )
-        if E is None or mask is None or E.shape[0] < 3:
-            return None
-        _, R, _, _, _ = cv2.recoverPose(
-            E[:3], norm_i, norm_j, np.eye(3), distanceThresh=_NO_DISTANCE_LIMIT, mask=mask.copy()
-        )
-    except cv2.error:
-        return None
-    return R
-
-
-def _verify_with_other_views(result, pair, K, keypoints, tracks, config):
-    """Remove points that other images contradict, updating `result`.
-
-    Each other image is registered with PnP. Seed points that a well-fitting
-    view disagrees with are dropped, and a seed that fits most views poorly
-    fails. The inlier ratio alone is a weak test of the pose, because PnP can
-    fit a few points or shared false matches, so _check_rotation_cycles does
-    that job. A pair with no usable other image is left as it is.
-    """
-    points3d = result["points3d"]
-    observers = {}
-    for track_id in points3d:
-        for image_id in tracks[track_id]:
-            if image_id not in pair:
-                observers.setdefault(image_id, []).append(track_id)
-    views = sorted(observers, key=lambda image_id: len(observers[image_id]), reverse=True)
-    views = [v for v in views if len(observers[v]) >= config.min_verification_points]
-    views = views[: config.max_verification_views]
-
-    ratios = []
-    rejected = set()
-    for image_id in views:
-        track_ids = np.array(observers[image_id])
-        object_points = np.array([points3d[int(tid)] for tid in track_ids])
-        image_points = keypoints[image_id][[tracks[int(tid)][image_id] for tid in track_ids]]
-        inliers = _pnp_inliers(object_points, image_points, _intrinsics(K, image_id), config)
-        ratio = len(inliers) / len(track_ids)
-        ratios.append(ratio)
-        if ratio >= config.min_view_inlier_ratio and len(inliers):
-            rejected.update(int(tid) for tid in np.delete(track_ids, inliers))
-
-    stats = result["stats"]
-    stats["view_inlier_ratios"] = ratios
-    stats["median_view_inlier_ratio"] = float(np.median(ratios)) if ratios else None
-    if ratios and np.median(ratios) < config.min_view_inlier_ratio:
-        result["failure"] = (
-            f"median inlier ratio {np.median(ratios):.2f} over {len(ratios)} other views is too low"
-        )
-        return
-    for track_id in rejected:
-        del points3d[track_id]
-    stats["n_rejected_by_other_views"] = len(rejected)
-    stats["n_points"] = len(points3d)
-    if len(points3d) < config.min_seed_points:
-        result["failure"] = f"only {len(points3d)} points agree with other views"
-
-
-def _pnp_inliers(object_points, image_points, K, config):
-    """Return indices of the points consistent with one PnP camera pose."""
-    try:
-        success, _, _, inliers = cv2.solvePnPRansac(
-            object_points,
-            np.ascontiguousarray(image_points),
-            K,
-            None,
-            iterationsCount=500,
-            reprojectionError=config.max_reprojection_error_px,
-            confidence=0.999,
-        )
-    except cv2.error:
-        return np.array([], dtype=int)
-    if not success or inliers is None:
-        return np.array([], dtype=int)
-    return inliers.ravel()
 
 
 def _intrinsics(K, image_id):
@@ -528,10 +373,7 @@ def format_report(diagnostics):
         f"Triangulated:          {diagnostics['n_triangulated']}",
         f"  positive depth:      {diagnostics['n_after_cheirality']}",
         f"  low reprojection:    {diagnostics['n_after_reprojection']}",
-        f"  rejected by views:   {diagnostics.get('n_rejected_by_other_views', 0)}",
         f"  accepted:            {diagnostics['n_points']}",
-        f"View inlier ratios:    {[round(r, 2) for r in diagnostics['view_inlier_ratios']]}",
-        f"Cycle rotation error:  {diagnostics['cycle_rotation_error_deg']} deg",
         "Reprojection error px: "
         f"mean {error['mean']:.3f}, median {error['median']:.3f}, "
         f"p95 {error['p95']:.3f}, max {error['max']:.3f}",

@@ -228,7 +228,9 @@ class AccuracyTests(unittest.TestCase):
         self.assertEqual(len(poses), 12)
         evaluation = evaluate_reconstruction(poses, scene.true_poses)
         self.assertLess(evaluation["rotation_error_deg"]["max"], 0.5)
-        self.assertGreater(len(points3d), len(seed_points))
+        # In this scene the seed pair can already see every point, so the map
+        # need not grow; it must not lose points either.
+        self.assertGreaterEqual(len(points3d), len(seed_points))
 
     def test_per_image_intrinsics(self):
         K = {i: default_intrinsics() for i in range(12)}

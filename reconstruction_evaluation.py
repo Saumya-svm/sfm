@@ -58,8 +58,8 @@ def evaluate_reconstruction(camera_poses, gt_poses, n_images=None):
     """Return camera errors after Sim(3) alignment, and the alignment itself.
 
     * position error: |C_gt - (s R_a C_est + t_a)| per camera (ATE), in GT units,
-    * rotation error: angle between R_est R_frame^T and R_gt per camera, where
-      R_frame is the best single rotation between the two frames' orientations,
+    * rotation error: angle between R_est R_a^T and R_gt per camera, with R_a the
+      rotation of the same Sim(3) alignment,
     * relative rotation error over every registered pair; needs no alignment,
       so it cross-checks the other two.
     """
@@ -69,14 +69,10 @@ def evaluate_reconstruction(camera_poses, gt_poses, n_images=None):
     estimated = apply_sim3(sim3, [camera_center(*camera_poses[i]) for i in ids])
     true = np.array([camera_center(*gt_poses[i]) for i in ids])
     position_errors = np.linalg.norm(estimated - true, axis=1)
-    # The Sim(3) rotation is poorly fixed when the camera centres lie near a line
-    # (rotation about that line), so the rotation errors use the frame rotation
-    # that best aligns the camera orientations themselves (chordal L2 mean).
-    R_frame = _project_to_rotation(
-        sum(gt_poses[i][0].T @ camera_poses[i][0] for i in ids)
-    )
+    # Absolute rotation error after the same Sim(3) alignment as the positions.
+    R_align = sim3[1]
     rotation_errors = np.array(
-        [rotation_error_deg(camera_poses[i][0] @ R_frame.T, gt_poses[i][0]) for i in ids]
+        [rotation_error_deg(camera_poses[i][0] @ R_align.T, gt_poses[i][0]) for i in ids]
     )
     relative_errors = np.array(
         [
@@ -204,12 +200,6 @@ def format_evaluation(evaluation, units="m"):
             f"max {relative['max']:.3f} deg (all registered pairs, no alignment)",
         ]
     )
-
-
-def _project_to_rotation(M):
-    """Closest rotation matrix to M in the Frobenius norm."""
-    U, _, Vt = np.linalg.svd(M)
-    return U @ np.diag([1.0, 1.0, np.sign(np.linalg.det(U @ Vt))]) @ Vt
 
 
 def _stats(values):

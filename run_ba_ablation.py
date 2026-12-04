@@ -95,7 +95,10 @@ def _run(job):
         stats = scan_distance_stats(
             distances_to_scan(points_to_gt_world(points, evaluation["sim3"]), scan))
         result["scan_median_cm"] = 100 * stats["median"]
+        result["scan_mean_cm"] = 100 * stats["mean"]
+        result["within_2cm"] = stats["within_0.02"]
         result["within_5cm"] = stats["within_0.05"]
+        result["within_10cm"] = stats["within_0.1"]
     print(f"done {schedule} run {run}: {result['position_median_cm']:.2f} cm, "
           f"{result['runtime_s']:.0f} s", flush=True)
     return result

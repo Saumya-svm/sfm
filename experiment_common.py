@@ -56,7 +56,13 @@ def grade(poses, points, logs, gt_poses, n_images, scan=None, scan_tree=None,
             scan_tree = cKDTree(scan)
         full_scan_distances, _ = scan_tree.query(world)
         result.update(
+            # one-sided Chamfer distance: our points -> nearest point of the full scan
             scan_median=float(np.median(full_scan_distances)),
+            scan_mean=float(np.mean(full_scan_distances)),
+            # ETH3D-style accuracy: share of points within a distance of the scan
+            accuracy_2cm=float(np.mean(full_scan_distances <= 0.02)),
+            accuracy_5cm=float(np.mean(full_scan_distances <= 0.05)),
+            accuracy_10cm=float(np.mean(full_scan_distances <= 0.10)),
             chamfer_n_reference=chamfer["n_scan_points"],
             chamfer=chamfer["chamfer"],
             accuracy_mean=chamfer["accuracy_mean"],

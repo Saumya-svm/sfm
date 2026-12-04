@@ -1,17 +1,21 @@
-"""Bundle adjustment on each of the top seed candidates.
+"""Bundle adjustment on chosen seed candidates.
 
-Ranks the seed candidates as the seed stage does, builds a seed from each of the
-top N pairs (with the normal checks; a pair that fails them is forced through
-with POOR_SEED_CONFIG and marked), then runs the incremental stage on each seed
-without bundle adjustment and with one bundle adjustment at the end. The ground
-truth and the laser scan are used only to grade the result.
+Ranks the seed candidates as the seed stage does and builds a seed from each of
+the top N pairs (or the bottom N with --bottom, or the pairs given with --pairs).
+A pair that fails the normal checks is forced through with POOR_SEED_CONFIG and
+marked; a pair that cannot be built even then is skipped. Each seed is then run
+through the incremental stage with each schedule in --schedules (default: no
+bundle adjustment, and one at the end). The ground truth and the laser scan are
+used only to grade the result.
 
 Usage:
     python run_seed_ba_ablation.py --out ../data/features_output --scene courtyard \
-        --scan-dir ../data/eth3d/courtyard/dslr_scan_eval [--top 10] [--runs 3] [--workers 4]
+        --scan-dir ../data/eth3d/courtyard/dslr_scan_eval [--top 10] [--bottom] \
+        [--pairs I J ...] [--schedules none end every1] [--runs 3] [--workers 4]
 
-Writes results/<scene>_top<N>_seeds_ba.json and prints a table (medians over
-runs), sorted by camera position error with bundle adjustment.
+Writes results/<scene>_<top N|bottom N|--name>_seeds_ba[_schedules].json and prints
+a none -> end table (medians over runs), sorted by camera position error with
+bundle adjustment.
 """
 
 import argparse
@@ -43,20 +47,31 @@ DEFAULT_SCHEDULES = ["none", "end"]
 _DATA = {}
 
 
-def _seeds(handoff, top):
-    """Seed of each of the top candidate pairs, by rank."""
+def _seeds(handoff, top, bottom=False, pairs=None):
+    """Seed of each of the top (or bottom, or listed) candidate pairs, by rank."""
     K, keypoints, matches, tracks = (handoff[k] for k in ("K", "keypoints", "matches", "tracks"))
     seeds = {}
-    for rank, candidate in enumerate(_rank_seed_candidates(K, keypoints, matches, tracks,
-                                                           InitConfig())[:top], 1):
+    ranked = list(enumerate(_rank_seed_candidates(K, keypoints, matches, tracks, InitConfig()), 1))
+    if pairs:
+        wanted = {tuple(sorted(p)) for p in pairs}
+        chosen = [(rank, c) for rank, c in ranked if tuple(sorted(c["pair"])) in wanted]
+    else:
+        chosen = ranked[-top:] if bottom else ranked[:top]
+    for rank, candidate in chosen:
         pair = candidate["pair"]
         try:
             poses, points, _, _ = initialize_seed(K, keypoints, matches, tracks, None, pair)
             failure = None
         except SeedInitializationError as error:
             failure = "; ".join(str(a["failure"]) for a in error.diagnostics["attempts"])
-            poses, points, _, _ = initialize_seed(K, keypoints, matches, tracks,
-                                                  POOR_SEED_CONFIG, pair)
+            try:
+                poses, points, _, _ = initialize_seed(K, keypoints, matches, tracks,
+                                                      POOR_SEED_CONFIG, pair)
+            except SeedInitializationError as forced_error:
+                reason = forced_error.diagnostics["attempts"][0]["failure"]
+                print(f"{rank:>2} {pair}: cannot start even with relaxed checks: {reason}",
+                      flush=True)
+                continue
         seeds[pair] = {"rank": rank, "poses": poses, "points": points, "failure": failure}
         print(f"{rank:>2} {pair}: {len(points)} points, "
               f"{'passed' if failure is None else 'FAILED: ' + failure}", flush=True)
@@ -84,6 +99,9 @@ def _run(job):
             stats = scan_distance_stats(
                 distances_to_scan(points_to_gt_world(points, evaluation["sim3"]), scan))
             result["scan_median_cm"] = 100 * stats["median"]
+            result["scan_mean_cm"] = 100 * stats["mean"]
+            result.update(within_2cm=stats["within_0.02"], within_5cm=stats["within_0.05"],
+                          within_10cm=stats["within_0.1"])
     except Exception as error:  # a failed reconstruction is a result, not a crash
         result["error"] = repr(error)
     print(f"done {pair} {schedule} run {run}", flush=True)
@@ -120,7 +138,12 @@ def main():
     parser.add_argument("--scale", type=float, default=0.25)
     parser.add_argument("--scan-dir")
     parser.add_argument("--results", default="results")
-    parser.add_argument("--top", type=int, default=10)
+    parser.add_argument("--top", type=int, default=10, help="number of candidates")
+    parser.add_argument("--bottom", action="store_true",
+                        help="take the last --top candidates (fewest matches) instead")
+    parser.add_argument("--pairs", type=int, nargs=2, action="append", metavar=("I", "J"),
+                        help="run these candidate pairs instead (repeatable)")
+    parser.add_argument("--name", help="output name in place of top<N>/bottom<N>")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--schedules", nargs="+", default=DEFAULT_SCHEDULES, choices=list(SCHEDULES))
@@ -132,7 +155,7 @@ def main():
     with open(prefix + "_gt_EVAL_ONLY.pkl", "rb") as f:
         gt_poses = pickle.load(f)["gt_poses"]
     scan = read_aligned_scans(args.scan_dir) if args.scan_dir else None
-    seeds = _seeds(handoff, args.top)
+    seeds = _seeds(handoff, args.top, args.bottom, args.pairs)
     _DATA["data"] = (handoff, seeds, gt_poses, scan)
 
     jobs = [(pair, schedule, run) for pair in seeds for schedule in args.schedules
@@ -143,7 +166,8 @@ def main():
 
     os.makedirs(args.results, exist_ok=True)
     suffix = "" if args.schedules == DEFAULT_SCHEDULES else "_" + "_".join(args.schedules)
-    path = os.path.join(args.results, f"{args.scene}_top{args.top}_seeds_ba{suffix}.json")
+    which = args.name or f"{'bottom' if args.bottom else 'top'}{args.top}"
+    path = os.path.join(args.results, f"{args.scene}_{which}_seeds_ba{suffix}.json")
     with open(path, "w") as f:
         json.dump(results, f, indent=2)
     print(f"\nMedian over {args.runs} runs ({args.scene}):")

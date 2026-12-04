@@ -4,3 +4,6 @@ __pycache__/
 *.blg
 *.log
 *.out
+
+# Local report notes, not for the repository
+report/REPORT_GUIDE.md
