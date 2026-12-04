@@ -1,0 +1,57 @@
+{
+  "seed_good": {
+    "pair": [
+      26,
+      27
+    ],
+    "points": 2194,
+    "baseline_m": 1.9594411236717613,
+    "rotation_error": 0.01744306079779063,
+    "translation_error": 0.10245009872341283,
+    "median_angle": null,
+    "scan_median_cm": 3.05563348468304,
+    "scan_p95_cm": 13.14879150644006,
+    "reproj_median": 0.04023784036136379,
+    "reproj_p95": 0.24737843616407054,
+    "third": {
+      "image": 31,
+      "registered": true,
+      "n_correspondences": 707,
+      "n_inliers": 706,
+      "rotation_error_deg": 0.00907775066669214,
+      "translation_error_deg": 0.10178387156393949
+    }
+  },
+  "seed_poor": {
+    "pair": [
+      0,
+      24
+    ],
+    "points": 864,
+    "baseline_m": 0.28199102772803547,
+    "rotation_error": 0.04710060601826385,
+    "translation_error": 1.3853722698161384,
+    "median_angle": null,
+    "scan_median_cm": 4.693806383702881,
+    "scan_p95_cm": 18.316590211595745,
+    "reproj_median": 0.04553300189033334,
+    "reproj_p95": 0.3013932713499132,
+    "third": {
+      "image": 1,
+      "registered": true,
+      "n_correspondences": 448,
+      "n_inliers": 440,
+      "rotation_error_deg": 0.2126595671725212,
+      "translation_error_deg": 1.8362579309914873
+    }
+  },
+  "median_triangulation_angle_deg": {
+    "good": 6.5,
+    "poor": 2.3
+  },
+  "angle_source": "Recorded two-view seed comparison in the midterm report; saved summary.json has null median_angle fields.",
+  "source_summary": "report/figures/summary.json",
+  "source_diagnostics": "report/figures/seed_diagnostics.json",
+  "source_figure": "report/figures/seed_good_bad.png",
+  "protocol": "Two-view initialisation before incremental registration or BA; poor seed forced with relaxed admission checks."
+}

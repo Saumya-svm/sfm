@@ -51,3 +51,23 @@ exact code revision. Timing is currently excluded from the paper.
 - Compile, inspect and commit/push each completed report edit with the
   updated source and PDF. Stage report paths explicitly to preserve unrelated
   changes in the shared checkout.
+
+## Report figures
+
+The two-view seed table uses the saved midterm measurements, separate from
+the repeated full-reconstruction experiments. Its evidence is recorded in
+evidence/courtyard_seed_evaluation.json. The saved summary has null median-angle
+fields; the reported 6.5 and 2.3 degree angles are the recorded midterm table
+values, with the selected-seed angle also available in seed_diagnostics.json.
+
+Regenerate the BA chart from the unchanged per-run evidence:
+
+    python report/figures/make_ba_schedule.py
+
+Use an environment with matplotlib, numpy and cairosvg. On NLTM the report environment is
+~/.local/share/sfm-report-venv/bin/python. The plotting helper is vendored beside
+the script. It outputs vector PDF and SVG. Dots show five individual PnP runs
+per schedule; black marks show medians. The full schedule table is in the
+appendix.
+
+The reconstruction-overview image is retained in the appendix to leave main-text space for the other comparisons.

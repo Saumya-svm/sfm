@@ -22,7 +22,7 @@ We implement an incremental structure-from-motion system that estimates camera p
 \section{Introduction}
 Recovering scene geometry and camera motion from overlapping photographs is a central task in 3D vision. Incremental SfM starts with a small model, registers further images, and extends the map. Errors in correspondences and intermediate geometry motivate robust estimation and joint refinement~\cite{schonberger2016sfm}.
 
-Our project implements this chain with explicit interfaces between features, tracks, poses, and points. The aim is to build and evaluate a geometric system, rather than propose a new SfM algorithm. We study how joint refinement changes accuracy, whether BA frequency matters, and how seed quality interacts with BA. Table~\ref{tab:ba_schedule} addresses the first two questions; Table~\ref{tab:seed_ba} and Appendix~\ref{app:seeds} address the third.
+Our project implements this chain with explicit interfaces between features, tracks, poses, and points. The aim is to build and evaluate a geometric system, rather than propose a new SfM algorithm. We study how joint refinement changes accuracy, whether BA frequency matters, and how seed quality interacts with BA. Figure~\ref{fig:ba_schedule} and Appendix~\ref{app:schedules} address the first two questions; Table~\ref{tab:seed_ba} and Appendix~\ref{app:seeds} address the third.
 
 \section{Related Work}
 SIFT provides local features designed to tolerate scale and rotation changes, with descriptors for matching across views~\cite{lowe2004distinctive}. We use SIFT correspondences followed by geometric verification. Our system follows the incremental organisation described by Sch\"onberger and Frahm~\cite{schonberger2016sfm}: initialise a two-view model, register images, triangulate points, filter outliers, and refine the reconstruction.
@@ -86,7 +86,7 @@ After BA, observations behind their cameras or beyond 2 pixels reprojection erro
 
 \section{Experimental Setup}
 \subsection{Dataset and Preprocessing}
-We evaluate on ETH3D courtyard: 38 calibrated views and an aligned laser scan~\cite{schops2017eth3d}. Images are resized by 0.25 to $1551\times1034$ pixels; focal lengths and principal points are scaled identically. Feature coordinates have no additional pixel-centre shift. The feature handoff, seed, and evaluation-only reference poses are saved separately.
+We evaluate on ETH3D courtyard: 38 calibrated views and an aligned laser scan~\cite{schops2017eth3d}. Images are resized by 0.25 to $1551\times1034$ pixels; focal lengths and principal points are scaled identically. Feature coordinates have no additional pixel-centre shift. The feature handoff, seed, and evaluation-only reference poses are saved separately. Figure~\ref{fig:scene} in Appendix~\ref{app:overview} shows the reference scene and sparse reconstruction.
 \subsection{Evaluation Metrics}
 We report registered images, point count, and mean Euclidean pixel reprojection error over retained observations. Camera centres are $\mathbf C_i=-R_i^\top\mathbf t_i$. A least-squares similarity $T(\mathbf C)=sA\mathbf C+\mathbf b$ aligns estimated centres to reference centres. Position errors are $\|T(\mathbf C_i)-\mathbf C_i^{\mathrm{GT}}\|_2$, in centimetres.
 
@@ -102,8 +102,38 @@ BA schedules and the poor-seed comparison use five PnP random seeds, 0--4; the t
 
 \section{Results and Ablation Studies}
 
+\subsection{Two-View Seed Evaluation}
+\label{sec:seed_evaluation}
+We first evaluate initialisation independently of incremental registration and BA. Table~\ref{tab:seed_geometry} compares the selected pair $(26,27)$ with the forced poor pair $(0,24)$ using the recorded two-view reconstructions. Rotation error compares the recovered relative rotation with the reference relative rotation. Translation error is the angle between estimated and reference translation directions, since the monocular seed has no metric scale. These are single initialisations, not medians over the repeated full-reconstruction runs.
+
+The selected pair provides more retained points and a larger median triangulation angle. Its translation-direction error is substantially smaller, despite nearly equal median reprojection errors. Thus a close fit to the two image measurements alone does not establish accurate seed geometry: when viewing rays are nearly parallel, small image residuals can coexist with poorly constrained depth. Figure~\ref{fig:seed_geometry} shows the two seed clouds against the scan. As in the later stress test, the poor pair is admitted with relaxed checks; this comparison does not isolate baseline length from all other differences.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Metric & Selected $(26,27)$ & Poor $(0,24)$ \\
+\midrule
+Retained points & 2,194 & 864 \\
+Median triangulation angle ($^\circ$) & 6.5 & 2.3 \\
+Relative rotation error ($^\circ$) & 0.017 & 0.047 \\
+Translation-direction error ($^\circ$) & 0.102 & 1.385 \\
+Median reprojection error (px) & 0.040 & 0.046 \\
+\bottomrule
+\end{tabular}
+\caption{Two-view geometry before incremental reconstruction and BA. The poor pair is forced with relaxed seed checks.}
+\label{tab:seed_geometry}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.88\linewidth]{seed_good_bad.png}
+\caption{The selected seed has broader geometric support than the poor seed. Blue: seed points; grey: reference scan; triangles: seed cameras. Reference poses and the true seed baseline place each cloud in the common metric frame for evaluation only.}
+\label{fig:seed_geometry}
+\end{figure}
+
 \subsection{Main Result}
-Table~\ref{tab:main} compares the no-BA baseline and end-only BA. Both register all 38 images in every run. Position, rotation and scan metrics for all schedules are in Table~\ref{tab:ba_schedule}.
+Table~\ref{tab:main} compares the no-BA baseline and end-only BA. Both register all 38 images in every run. Figure~\ref{fig:ba_schedule} shows run-to-run position errors; Appendix~\ref{app:schedules} reports the other schedule metrics.
 
 \begin{table}[htbp]
 \centering
@@ -120,24 +150,14 @@ Ours, BA at end & 0.60 & 3.44 & 0.033 \\
 \end{table}
 
 \subsection{Bundle Adjustment Schedule}
-This ablation changes when the current map is jointly refined, with the same tracks and seed. The schedules invoke BA zero, one, eight and 36 times as 36 images are added to the seed. Table~\ref{tab:ba_schedule} shows that end-only BA obtains most of the observed median-position improvement. More frequent BA lowers median rotation error, but does not dominate end-only BA on maximum position or scan distance.
+This ablation changes when the current map is jointly refined, with the same tracks and seed. The schedules invoke BA zero, one, eight and 36 times as 36 images are added to the seed. Figure~\ref{fig:ba_schedule} shows that end-only BA obtains most of the observed median-position improvement. The other metrics in Appendix~\ref{app:schedules} show that more frequent BA lowers median rotation error, but does not dominate end-only BA on maximum position or scan distance.
 
-\begin{table}[htbp]
+\begin{figure}[htbp]
 \centering
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lcccccc}
-\toprule
-Schedule & BA runs & Reproj.\ (px) & Pos.\ med (cm) & Pos.\ max (cm) & Rot.\ med ($^\circ$) & Scan med (cm) \\
-\midrule
-None & 0 & 0.181 & 1.25 & 6.80 & 0.075 & 1.71 \\
-At end & 1 & 0.164 & 0.60 & 3.44 & 0.033 & 1.42 \\
-Every 5 + end & 8 & 0.164 & 0.63 & 3.96 & 0.026 & 1.45 \\
-Every image & 36 & 0.164 & 0.59 & 4.17 & 0.025 & 1.54 \\
-\bottomrule
-\end{tabular}}
-\caption{BA schedules: medians over five runs; reprojection is the per-run mean.}
-\label{tab:ba_schedule}
-\end{table}
+\includegraphics[width=\linewidth]{ba_schedule.pdf}
+\caption{BA reduces camera-position error relative to no refinement. Each dot is one run's median camera-position error; horizontal black marks show medians over five runs per schedule (PnP seeds 0--4). Horizontal offsets separate dots and carry no quantitative meaning.}
+\label{fig:ba_schedule}
+\end{figure}
 
 End-only BA reduces median position error from 1.25 to 0.60 cm and scan distance from 1.71 to 1.42 cm. Per-run median position errors span 0.58--0.87 cm for end-only BA and 0.55--0.63 cm for every-image BA. The narrower observed range suggests less sensitivity to PnP randomness here, but five runs do not establish general robustness. We use end-only BA as the main refined variant.
 
@@ -165,16 +185,6 @@ Poor (0,24) & Every image & 0.58 & 4.27 & 0.026 & 1.52 \\
 Without BA, the poor seed has worse median position, rotation and scan errors, but a lower median maximum camera error (Table~\ref{tab:seed_ba}). End-only BA improves both but leaves a gap. Every-image BA yields nearly equal summaries for the two initialisations. This supports reduced sensitivity to this particular forced seed; it does not show that BA always rescues arbitrary initialisations.
 
 Appendix~\ref{app:seeds} broadens the comparison to ten candidates. End-only BA improves median position error for every candidate, but their final quality still differs. The candidate that fails normal checks remains worst by median position error. Pre-solve match-count rank should not be interpreted as final-accuracy rank.
-
-\subsection{Qualitative Results}
-Figure~\ref{fig:scene} shows the reference scene and the sparse reconstruction without BA. The quantitative effect of BA is evaluated in Tables~\ref{tab:ba_schedule} and~\ref{tab:seed_ba}.
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=.43\linewidth]{cameras.png}\hfill
-\includegraphics[width=.48\linewidth]{reconstruction.png}
-\caption{Reference cameras and laser scan (left), and sparse reconstruction without BA (right).}
-\label{fig:scene}
-\end{figure}
 
 \section{Conclusion}
 We built an incremental SfM system from feature correspondences through sparse reconstruction and joint refinement. On courtyard, BA improves camera and point accuracy, while its scheduling changes the balance among metrics. The seed experiments show that frequent refinement reduces sensitivity to the tested weak initialisation, although the remaining differences across candidate pairs demonstrate the importance of evaluating initialisation and refinement together.
@@ -219,5 +229,38 @@ Pair & Score rank & Passed checks & Pos.\ med (cm) & Pos.\ max (cm) & Scan med (
 \caption{Three-run summaries without BA and with BA at the end, sorted by refined median position error.}
 \label{tab:top10}
 \end{table}
+
+
+\section{Bundle Adjustment Schedule Metrics}
+\label{app:schedules}
+Table~\ref{tab:ba_schedule} reports medians over five runs for each schedule. Reprojection is the per-run mean over retained observations; the other columns use the camera and scan metrics defined in Experimental Setup.
+
+\begin{table}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Schedule & BA runs & Reproj.\ (px) & Pos.\ med (cm) & Pos.\ max (cm) & Rot.\ med ($^\circ$) & Scan med (cm) \\
+\midrule
+None & 0 & 0.181 & 1.25 & 6.80 & 0.075 & 1.71 \\
+At end & 1 & 0.164 & 0.60 & 3.44 & 0.033 & 1.42 \\
+Every 5 + end & 8 & 0.164 & 0.63 & 3.96 & 0.026 & 1.45 \\
+Every image & 36 & 0.164 & 0.59 & 4.17 & 0.025 & 1.54 \\
+\bottomrule
+\end{tabular}}
+\caption{BA schedules: medians over five runs; reprojection is the per-run mean.}
+\label{tab:ba_schedule}
+\end{table}
+\clearpage
+\section{Reconstruction Overview}
+\label{app:overview}
+Figure~\ref{fig:scene} shows the reference scene and the sparse reconstruction without BA. The quantitative effect of BA is evaluated in Figure~\ref{fig:ba_schedule} and Table~\ref{tab:seed_ba}.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.43\linewidth]{cameras.png}\hfill
+\includegraphics[width=.48\linewidth]{reconstruction.png}
+\caption{Reference cameras and laser scan (left), and sparse reconstruction without BA (right).}
+\label{fig:scene}
+\end{figure}
 
 \end{document}
