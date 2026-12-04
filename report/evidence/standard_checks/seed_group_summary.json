@@ -19,22 +19,22 @@
       "pos": 0.5639122219503262
     }
   },
-  "Too few points": {
+  "Fails point count": {
     "none": {
       "valid_seeds": 3,
-      "total_seeds": 5,
+      "total_seeds": 6,
       "reg": 38,
       "pos": 17.952151648623747
     },
     "end": {
       "valid_seeds": 3,
-      "total_seeds": 5,
+      "total_seeds": 6,
       "reg": 38,
       "pos": 14.028660336813854
     },
     "every1": {
       "valid_seeds": 3,
-      "total_seeds": 5,
+      "total_seeds": 6,
       "reg": 38,
       "pos": 0.6519463291414683
     }
@@ -57,26 +57,6 @@
       "total_seeds": 5,
       "reg": 38,
       "pos": 0.9114074964707033
-    }
-  },
-  "Both checks fail": {
-    "none": {
-      "valid_seeds": 0,
-      "total_seeds": 1,
-      "reg": null,
-      "pos": null
-    },
-    "end": {
-      "valid_seeds": 0,
-      "total_seeds": 1,
-      "reg": null,
-      "pos": null
-    },
-    "every1": {
-      "valid_seeds": 0,
-      "total_seeds": 1,
-      "reg": null,
-      "pos": null
     }
   }
 }

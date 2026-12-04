@@ -13,6 +13,7 @@
 \setcounter{totalnumber}{4}
 \setcounter{topnumber}{3}
 \setcounter{bottomnumber}{3}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
 \graphicspath{{figures/}}
 
 \title{Incremental Structure from Motion with Bundle Adjustment}
@@ -55,7 +56,7 @@ The scalar Huber penalty is applied separately to the two pixel components, matc
 \section{Method}
 \label{sec:method}
 \subsection{Pipeline Overview}
-Images and intrinsics produce SIFT features, verified matches and multiview tracks. A two-view seed starts the map. We register more cameras, triangulate points and optionally run BA followed by filtering. Reference poses and scans are used only for evaluation.
+Images and intrinsics produce SIFT features, verified matches and multiview tracks. A two-view seed starts the map. We register more cameras, triangulate points and optionally run BA followed by filtering. Reference-pose use in setup and evaluation is disclosed in Experimental Setup.
 
 \subsection{Feature Extraction and Matching}
 We extract SIFT with an 8,000-feature configuration and exhaustively match image pairs using descriptor Euclidean distance. The nearest descriptor distance must be less than 0.8 times the second-nearest distance; a reverse nearest-neighbour check enforces mutual consistency.
@@ -107,14 +108,14 @@ We report median and mean point-to-scan distances in centimetres. The mean is th
 
 Seed rotation error compares estimated and reference relative rotations. Translation error is the angle between their translation directions because scale is unknown. The median triangulation angle measures parallax. Runtime covers incremental registration, triangulation, scheduled BA and filtering. It excludes feature extraction and evaluation.
 
-Reference poses and the scan are used only for evaluation, except when choosing the narrow seed by its reference baseline. Camera errors describe registered images only. At least three reference cameras are required for alignment; registration counts and valid counts accompany incomplete reconstructions.
+Reference poses were used to select the narrow seed by baseline and the keypoint pixel-centre offset. Offsets of 0.0 and 0.5 pixels give median inlier epipolar errors of 0.101 and 0.119 pixels, respectively; we use 0.0. Reference poses and the scan are excluded from incremental registration and BA. Camera errors describe registered images only. At least three reference cameras are required for alignment; registration counts and valid counts accompany incomplete reconstructions.
 
 \subsection{Controlled Comparisons}
 \paragraph{Seed evaluation.} We compare selected pair $(26,27)$ with pair $(0,24)$ before incremental reconstruction. The latter has the shortest true baseline among matched pairs, 0.28 m, and is a deliberately chosen narrow-baseline example. Its point-angle and median-angle thresholds are relaxed to admit it. This comparison tests whether low reprojection error alone indicates a good seed.
 
 \paragraph{BA schedule.} The same feature tracks and selected seed are used with no BA, BA only at the end, BA every five registrations plus a final adjustment, or BA after every new image. Each schedule has five runs with PnP random seeds 0--4. Runtime comparisons use separate sequential measurements on an Intel Core i5-13500, with one BLAS thread.
 
-\paragraph{BA versus seed quality.} Seeds are grouped by their normal point-count and median-angle checks: the ten highest-ranked passing pairs, five pairs failing the point-count check alone, five failing the median-angle check alone, and the one pair failing both. The passing group has ranks 1--11 excluding rank 6. Group membership uses the seed checks, without reference poses. Failed candidates are attempted with relaxed parallax thresholds; this also disables the $2^\circ$ point filter and can give a usable seed when normal filtering leaves no points. Seeds that still have fewer than 20 points cannot start. Each seed is tested with no BA, end-only BA and every-image BA, with three runs per schedule.
+\paragraph{BA versus seed quality.} Seeds are grouped by the first normal seed check they fail: ten passing pairs, six pairs failing the point-count check, and five pairs passing the point-count check but failing the median-angle check. The point count is checked first; when it fails, the median-angle check is not evaluated. The passing group has ranks 1--11 excluding rank 6. Group membership uses these checks, without reference poses. Failed candidates are attempted with relaxed parallax thresholds, including disabling the $2^\circ$ point filter. Seeds that still have fewer than 20 points cannot start. Each seed is tested with no BA, end-only BA and every-image BA, with three runs per schedule.
 
 \paragraph{Calibration and COLMAP.} COLMAP runs once with supplied per-image intrinsics fixed and once with a shared pinhole camera, without EXIF information. In the latter, it refines focal lengths and keeps the principal point at image centre. Our pipeline compares supplied intrinsics with COLMAP's shared estimate, with no BA or end-only BA and five runs per condition. Our intrinsics stay fixed during BA. Estimated intrinsics rebuild verification and tracks. This study reinitialises the seed in each run; the schedule study reuses a saved seed.
 
@@ -152,11 +153,11 @@ The schedules perform zero, one, eight and 36 adjustments as 36 images are added
 End-only BA is a useful default for this selected seed. Table~\ref{tab:runtime} shows the cost of repeated global refinement using separate single-process runs. In these measurements, every-image BA takes about five times as long as end-only BA. The timings cover the incremental stage, excluding feature extraction and evaluation.
 
 \subsection{Seed Quality and Bundle Adjustment}
-Table~\ref{tab:seed_groups} tests whether the BA schedule matters more for weak seeds. Passing seeds generally reach low position error with end-only BA. For weak seeds that can register additional images, every-image BA can improve both camera accuracy and coverage. Every-image BA refines the map before the next PnP step; end-only BA cannot affect earlier registration decisions. If the seed cannot register a third camera, BA during growth is never reached. An end-only adjustment does not trigger another registration pass.
+Table~\ref{tab:seed_groups} compares BA schedules across seed groups. For weak seeds that can register additional images, every-image BA can improve both camera accuracy and coverage. Every-image BA refines the map before the next PnP step; end-only BA cannot affect earlier registration decisions. If the seed cannot register a third camera, BA during growth is never reached. An end-only adjustment does not trigger another registration pass.
 \input{tables/seed_groups.tex}
 
 \SeedGroupFinding{}
-These results show that the required BA frequency depends on the initial geometry.
+
 
 \subsection{Ground-Truth versus Estimated Intrinsics}
 COLMAP's estimated focal length differs from the mean supplied value by \FocalDifference{}\%, and its principal point differs by \PrincipalDifference{} pixels at the 0.25 working resolution (about 15 pixels at full size). The principal point is fixed at image centre, rather than estimated. Its offset is a possible contributor to the larger camera errors in Table~\ref{tab:intrinsics}. With end-only BA, median position error is \CalibrationSuppliedEndPosition{} cm with supplied intrinsics and \EstimatedEndPosition{} cm with the estimate. BA does not remove the effect of fixed calibration. The large gap between mean and median point-to-scan distances shows that the clouds retain distant outliers. The experiment changes per-image versus shared calibration and the inputs to geometric verification together, so it does not isolate focal length or principal point alone.
@@ -171,7 +172,7 @@ We implemented incremental SfM on ETH3D courtyard. Low reprojection error alone 
 
 \clearpage
 \section{Limitations and Future Work}
-The evaluation covers one scene. The seed-group study uses three runs per seed, and some forced candidates cannot initialise or register enough cameras for alignment. Errors on partial reconstructions describe only surviving images. The narrow-baseline example is selected using reference poses and relaxes the parallax filters.
+The evaluation covers one scene. The seed-group study uses three runs per seed, and some forced candidates cannot initialise or register enough cameras for alignment. Errors on partial reconstructions describe only surviving images. Reference poses informed both the narrow-baseline example and the pixel-centre convention, so this scene also influenced setup choices. The narrow-seed test relaxes the parallax filters.
 
 Our implementation uses global BA throughout, while COLMAP combines local and global refinement. The Python sparse solver is slow as the map grows. COLMAP comparisons have one run per setting, and the systems use different correspondence pipelines and slightly different image boundaries. Self-calibration is tested only with a shared camera and changes geometric verification as well as the intrinsics. Point-to-scan distances measure sparse-point accuracy and do not evaluate surface completeness. Further work should test more scenes, local BA and separate calibration from matching changes.
 

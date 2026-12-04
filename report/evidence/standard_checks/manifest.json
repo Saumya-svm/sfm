@@ -9,9 +9,8 @@
   "point_reference": "Original full-resolution aligned laser scan; prediction-to-scan distances only in report",
   "seed_groups": {
     "passing": 10,
-    "point_count_only": 5,
-    "angle_only": 5,
-    "both": 1
+    "fails_point_count_angle_not_evaluated": 6,
+    "passes_count_fails_angle": 5
   },
   "repeats": {
     "schedule": 5,
@@ -102,5 +101,9 @@
       "sha256": "0b93178867787cd3a71a2e7426fe670ff9c86fe66c86bc42d736d47509f3d896",
       "bytes": 182
     }
-  }
+  },
+  "reference_pose_setup_uses": [
+    "Narrow seed selected by reference baseline",
+    "Pixel-centre offset chosen using reference epipolar errors: 0.101 px at offset 0.0 versus 0.119 px at offset 0.5"
+  ]
 }

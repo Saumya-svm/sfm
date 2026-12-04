@@ -104,9 +104,10 @@ def main():
     good = [tuple(r['pair']) for r in survey if r['passed']][:10]
     groups = [
         ('Passing', good),
-        ('Too few points', [(15,16),(0,23),(36,37),(12,14),(25,35)]),
+        # The seed stage checks the point count first and stops there, so the angle of these
+        # pairs is never evaluated: one group, not "too few points" and "both fail".
+        ('Fails point count', [(15,16),(0,23),(36,37),(12,14),(25,35),(21,22)]),
         ('Small angle', [(28,29),(0,24),(16,17),(18,19),(14,16)]),
-        ('Both checks fail', [(21,22)]),
     ]
     combined = { (tuple(r['pair']),r['schedule'],r['run']):r for r in top+extra }
     group_rows = []
@@ -137,8 +138,8 @@ def main():
           r'Group (seeds) & Reg. & Pos. & Valid & Reg. & Pos. & Valid & Reg. & Pos. & Valid',
           group_rows,
           'Seed-group medians: registered images and median camera-position error (cm), first over alignable runs per seed and then across valid seeds. Valid counts give seeds with at least one alignable run. Both registration and error summaries are conditional on these seeds; failed seeds stay in the denominator. Each seed has three runs per schedule.', 'tab:seed_groups')
-    rescued = group_summary['Too few points']['every1']
-    point_end=group_summary['Too few points']['end']
+    rescued = group_summary['Fails point count']['every1']
+    point_end=group_summary['Fails point count']['end']
     angle = group_summary['Small angle']['every1']
     passing=group_summary['Passing']
     partial_end=med([r for r in extra if r['pair']==[0,23] and r['schedule']=='end'],'n_registered')

@@ -44,8 +44,9 @@ setting has the same name.
 The group table combines the ten-candidate study with the explicitly selected
 seed-group study. The ten passing seeds replace rejected rank 6 with rank 11.
 Each seed has three runs per schedule. Pose summaries use alignable runs; valid
-seed counts retain failed seeds in the denominator. The point-count and angle
-failure groups are chosen from seed checks, without reference poses. In contrast,
+seed counts retain failed seeds in the denominator. The groups use the first failed check: six point-count failures (angle not
+evaluated) and five angle failures after passing the point-count check. These
+group labels do not use reference poses. In contrast,
 the separate pair (0, 24) was selected using the shortest reference baseline.
 
 `seed_plot.npz` stores the plotted seed points and a subsample of the laser scan
@@ -86,3 +87,7 @@ pages. Limitations immediately precede references and contain discussion only.
 The author line identifies Team SMS. Check team author details before submission.
 Compile, inspect, commit and push each completed report update, including the
 PDF and changed evidence. The ignored local report guide stays outside Git.
+
+Reference poses were also used when choosing the pixel-centre offset (0.0 vs
+0.5 pixels). This setup choice is disclosed in the paper; it is not an input
+to incremental registration or BA.
