@@ -1,59 +1,35 @@
-% Final report skeleton. Limit: 8 pages + up to 2 appendix pages, excluding
-% references. "Limitations and Future Work" (no results allowed in it) does not
-% count toward the 8 pages. Save the PDF as <TeamNameWithNoSpaces>-Final.pdf.
-%
-% Framework draft: replace red TODO markers before submission.
-% Build on NLTM: ./report/build_report.sh
-% Budget: introduction/related work 1 page; formulation/method 2.5;
-% setup/results 4; conclusion 0.5; appendix at most 2 pages.
-% Recheck retained result values against source files before writing claims.
-% Runtime is pending isolated measurements.
-% Text marked TODO is for the team to write. Numbers in the tables come from
-% real runs (paths in the comment above each table); "--" means not run yet.
 \documentclass[11pt, a4paper]{article}
 \usepackage[a4paper, margin=2.0cm]{geometry}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{xcolor}
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
 \captionsetup{font=small, skip=4pt}
 \graphicspath{{figures/}}
 
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-
 \title{Incremental Structure from Motion with Bundle Adjustment}
-\author{Team SMS\\\small\todo{full names and student IDs}}
+\author{Team SMS}
 \date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We implement an incremental structure-from-motion system that estimates camera poses and a sparse 3D map from calibrated images. The pipeline combines SIFT matching, geometric verification, tracks, two-view initialisation, PnP registration, triangulation, and robust bundle adjustment (BA). On ETH3D courtyard, we evaluate BA frequency and sensitivity to initialisation. Across five runs with the selected seed, end-only BA reduces median camera-position error from 1.25 to 0.60 cm. More frequent BA gives lower median rotation error but does not improve every accuracy measure. Comparisons awaiting team results remain explicitly marked as pending.
+We implement an incremental structure-from-motion system that estimates camera poses and a sparse 3D map from calibrated images. The pipeline combines SIFT matching, geometric verification, tracks, two-view initialisation, PnP registration, triangulation, and robust bundle adjustment (BA). On ETH3D courtyard, we evaluate BA frequency and sensitivity to initialisation. Across five runs with the selected seed, end-only BA reduces median camera-position error from 1.25 to 0.60 cm. More frequent BA gives lower median rotation error but does not improve every accuracy measure.
 \end{abstract}
 
-% ---------------------------------------------------------------------------
 \section{Introduction}
 Recovering scene geometry and camera motion from overlapping photographs is a central task in 3D vision. Incremental SfM starts with a small model, registers further images, and extends the map. Errors in correspondences and intermediate geometry motivate robust estimation and joint refinement~\cite{schonberger2016sfm}.
 
-Our project implements this chain with explicit interfaces between features, tracks, poses, and points. The aim is to build and evaluate a geometric system, rather than propose a new SfM algorithm. We study how joint refinement changes accuracy, whether BA frequency matters, and how seed quality interacts with BA. Table~\ref{tab:ba_schedule} addresses the first two questions; Table~\ref{tab:seed_ba} and Appendix~\ref{app:seeds} address the third. External-baseline, intrinsics, image-order, and Chamfer comparisons remain pending.
+Our project implements this chain with explicit interfaces between features, tracks, poses, and points. The aim is to build and evaluate a geometric system, rather than propose a new SfM algorithm. We study how joint refinement changes accuracy, whether BA frequency matters, and how seed quality interacts with BA. Table~\ref{tab:ba_schedule} addresses the first two questions; Table~\ref{tab:seed_ba} and Appendix~\ref{app:seeds} address the third.
 
-% ---------------------------------------------------------------------------
 \section{Related Work}
-% Midterm literature review can be condensed here. Add a BA reference
-% (triggs2000bundle is already in references.bib) and COLMAP for the comparison.
-SIFT provides local features designed to tolerate scale and rotation changes, with descriptors for matching across views~\cite{lowe2004distinctive}. We use SIFT correspondences followed by geometric verification. Our system follows the incremental organisation described by Sch\"onberger and Frahm~\cite{schonberger2016sfm}: initialise a two-view model, register images, triangulate points, filter outliers, and refine the reconstruction. COLMAP is the intended external reference.
+SIFT provides local features designed to tolerate scale and rotation changes, with descriptors for matching across views~\cite{lowe2004distinctive}. We use SIFT correspondences followed by geometric verification. Our system follows the incremental organisation described by Sch\"onberger and Frahm~\cite{schonberger2016sfm}: initialise a two-view model, register images, triangulate points, filter outliers, and refine the reconstruction.
 
 BA jointly refines scene structure and viewing parameters. Triggs et al.~\cite{triggs2000bundle} describe robust objectives, sparse optimisation, and gauge freedom. Our implementation uses sparse nonlinear least squares with fixed intrinsics. ETH3D supplies calibrated images and laser-scanned reference geometry for evaluation~\cite{schops2017eth3d}.
-% References below are cited in the prose.
 
-
-% ---------------------------------------------------------------------------
 \section{Problem Formulation}
-% Notation, world-to-camera convention X_cam = R X + t, projection, gauge
-% (7 DOF similarity), assumptions (pinhole, known/estimated intrinsics, static scene).
 Given undistorted images $I_i$, intrinsic matrices $K_i$, and tracked observations $\mathbf x_{ij}$, we estimate camera poses $(R_i,\mathbf t_i)$ and points $\mathbf X_j$. The world-to-camera convention is
 \begin{equation}
  \mathbf X^{\mathrm{cam}}_{ij}=R_i\mathbf X_j+\mathbf t_i,\qquad
@@ -68,12 +44,10 @@ where $\pi([u,v,w]^\top)=[u/w,v/w]^\top$. For accepted observations $\mathcal O$
 \end{equation}
 The scalar Huber penalty is applied separately to the two pixel components, matching the implementation. We assume a static scene, undistorted pinhole images, supplied calibration, and sufficient overlapping observations. Intrinsics remain fixed in the completed BA experiments. Global rotation, translation, and scale are unobservable from monocular reprojection alone~\cite{triggs2000bundle}; gauge constraints fix optimisation coordinates, while reference alignment is used only for evaluation.
 
-% ---------------------------------------------------------------------------
 \section{Method}
 \label{sec:method}
 \subsection{Pipeline Overview}
 Images and intrinsics produce SIFT features, verified pairwise matches, and conflict-free multiview tracks. A seed pair provides initial poses and triangulated points. We repeatedly register an unplaced image against this map, incorporate its observations, and triangulate or retriangulate tracks. Optional BA refines the current poses and points before geometric filtering. The output is camera poses and a sparse cloud. Reference poses and the laser scan are stored separately and are not passed to seed or incremental reconstruction.
-% Add a pipeline diagram only once its asset exists.
 
 \subsection{Feature Extraction and Matching}
 We extract SIFT with an 8,000-feature configuration and exhaustively match image pairs using descriptor Euclidean distance. The nearest descriptor distance must be less than 0.8 times the second-nearest distance; a reverse nearest-neighbour check enforces mutual consistency.
@@ -98,16 +72,6 @@ Unregistered images are ranked by tracks already mapped to 3D points. An image n
 We add consistent observations, retriangulate existing points using additional views, and triangulate newly supported tracks. Points pass positive-depth, reprojection and minimum-angle checks. All poses share one world frame; later translations are not obtained by chaining pairwise motions. A failed image is retried only when additional mapped correspondences become available, with at most three attempts. Reconstruction stops when no remaining image can be registered.
 
 \subsection{Bundle Adjustment}
-% Facts about the implementation (bundle_adjustment.py, incremental_sfm.py):
-%  - residual: pixel reprojection error over all observations, per-image K
-%  - parameters: per-camera rotation update (axis-angle on top of current R) + t, all points
-%  - loss: Huber, f_scale = 2 px (1 px stalled the solver on courtyard)
-%  - solver: scipy least_squares, trust-region reflective, sparse Jacobian
-%    (each residual depends on 6 camera + 3 point parameters), x_scale='jac', max 200 evals
-%  - gauge (7 DOF): first seed camera fixed (6), largest |t| coordinate of the second seed camera fixed (scale)
-%  - after BA: drop observations > 2 px or behind the camera; delete points with < 2 views
-%    or too small a triangulation angle
-%  - schedules: none / at the end / every k registered images (+ at the end)
 BA updates all registered poses and points using Equation~\ref{eq:objective}, unlike PnP refinement, which changes one pose with the map fixed. Each camera uses a three-component axis-angle update on its current rotation and a three-component translation; intrinsics remain fixed. The scalar Huber penalty has threshold $\delta=2$ pixels:
 \[
  \ell_\delta(r)=
@@ -120,7 +84,6 @@ The first seed pose is held fixed, removing six gauge freedoms. Fixing the large
 
 After BA, observations behind their cameras or beyond 2 pixels reprojection error are removed. Points with fewer than two observations or insufficient ray angle are deleted; tracks remain available for later triangulation. We study no BA, end-only BA, BA every five new registrations plus final refinement, and BA after every new registration. Each adjustment covers the current map rather than a sliding window.
 
-% ---------------------------------------------------------------------------
 \section{Experimental Setup}
 \subsection{Dataset and Preprocessing}
 We evaluate on ETH3D courtyard: 38 calibrated views and an aligned laser scan~\cite{schops2017eth3d}. Images are resized by 0.25 to $1551\times1034$ pixels; focal lengths and principal points are scaled identically. Feature coordinates have no additional pixel-centre shift. The feature handoff, seed, and evaluation-only reference poses are saved separately.
@@ -129,45 +92,35 @@ We report registered images, point count, and mean Euclidean pixel reprojection 
 
 Rotation error uses a separate orientation-frame fit: project $\sum_i(R_i^{\mathrm{GT}})^\top R_i$ onto $\mathrm{SO}(3)$ to obtain $A_R$, then compare $R_iA_R^\top$ with $R_i^{\mathrm{GT}}$. This differs from using the centre-fit rotation and avoids tying orientation evaluation to poorly conditioned camera-centre geometry.
 
-Sparse points are transformed by the centre-based similarity and queried against the aligned scan. We report median unsquared Euclidean nearest-neighbour distance in cm. This is one-way accuracy, not symmetric Chamfer distance. Chamfer results remain pending a consistent bidirectional convention, scan coverage, and sampling protocol.
+Sparse points are transformed by the centre-based similarity and queried against the aligned scan. We report median unsquared Euclidean nearest-neighbour distance in cm. This is one-way accuracy, not symmetric Chamfer distance.
 \subsection{Baselines and Controlled Comparisons}
-The internal baseline disables BA, and the main refined variant runs BA at the end. Schedule experiments reuse the same feature handoff and seed. Other comparisons hold settings fixed within the stated intervention. COLMAP results will be integrated only with a documented resolution, calibration, feature/matching and evaluation protocol; earlier unrelated runs are not substituted.
+The internal baseline disables BA, and the main refined variant runs BA at the end. Schedule experiments reuse the same feature handoff and seed, changing only the BA schedule and PnP random seed.
 
 The forced poor-seed study uses $(0,24)$ with relaxed point/median-angle and cross-view rejection thresholds. It therefore tests the combined effect of a forced pair and relaxed admission checks, rather than isolating baseline length alone.
-\subsection{Reproducibility}
-BA schedules and the poor-seed comparison use five PnP random seeds, 0--4; the top-ten study uses three, 0--2. Each metric is first computed per reconstruction, then summarised by its median across runs. A median of per-run maxima is not the maximum over all runs. Repeated-run summaries are distinct from the midterm's single run.
+\subsection{Repeated Runs}
+BA schedules and the poor-seed comparison use five PnP random seeds, 0--4; the top-ten study uses three, 0--2. Table entries are medians over runs. Position and rotation medians are computed across cameras within each run, while the maximum position statistic describes the worst camera in that run.
 
-Per-run JSON snapshots and a provenance manifest accompany the report. Code hashes identify the implementation inspected for this draft, not a proven historical run version. NumPy and SciPy support geometry/optimisation, and OpenCV supplies feature and seed routines. Runtime comparisons are omitted because saved timings include competing jobs.
-\todo{Record the final executable-code revision, dependency versions and external-baseline protocol.}
-
-% ---------------------------------------------------------------------------
 \section{Results and Ablation Studies}
 
 \subsection{Main Result}
-Table~\ref{tab:main} compares the no-BA baseline and end-only BA. Both register 38/38 images in every saved run. Position, rotation and scan metrics for all schedules are in Table~\ref{tab:ba_schedule}. COLMAP and Chamfer remain unfilled; they are not inferred from other metrics.
-% Fill from the baseline run, the BA "end" run and Burrala's COLMAP row.
+Table~\ref{tab:main} compares the no-BA baseline and end-only BA. Both register all 38 images in every run. Position, rotation and scan metrics for all schedules are in Table~\ref{tab:ba_schedule}.
 
 \begin{table}[htbp]
 \centering
-\begin{tabular}{lcccc}
+\begin{tabular}{lccc}
 \toprule
-Method & Pos.\ median (cm) & Pos.\ max (cm) & Rot.\ median ($^\circ$) & Chamfer (cm) \\
+Method & Pos.\ median (cm) & Pos.\ max (cm) & Rot.\ median ($^\circ$) \\
 \midrule
-Ours, no BA & 1.25 & 6.80 & 0.075 & -- \\
-Ours, BA at end & 0.60 & 3.44 & 0.033 & -- \\
-COLMAP & -- & -- & -- & -- \\
+Ours, no BA & 1.25 & 6.80 & 0.075 \\
+Ours, BA at end & 0.60 & 3.44 & 0.033 \\
 \bottomrule
 \end{tabular}
-\caption{Five-run medians of per-run camera errors. COLMAP and Chamfer entries await a common evaluation protocol.}
+\caption{Camera errors with and without BA at the end; medians over five runs.}
 \label{tab:main}
 \end{table}
 
-
 \subsection{Bundle Adjustment Schedule}
 This ablation changes when the current map is jointly refined, with the same tracks and seed. The schedules invoke BA zero, one, eight and 36 times as 36 images are added to the seed. Table~\ref{tab:ba_schedule} shows that end-only BA obtains most of the observed median-position improvement. More frequent BA lowers median rotation error, but does not dominate end-only BA on maximum position or scan distance.
-% results: /home/saumya/mr/eth3d/full_run/results/courtyard_ba_ablation.json
-% medians over 5 runs (random_seed 0-4), seed (26, 27). Runtimes measured with
-% other jobs running in parallel -- rerun alone before reporting them.
 
 \begin{table}[htbp]
 \centering
@@ -182,16 +135,14 @@ Every 5 + end & 8 & 0.164 & 0.63 & 3.96 & 0.026 & 1.45 \\
 Every image & 36 & 0.164 & 0.59 & 4.17 & 0.025 & 1.54 \\
 \bottomrule
 \end{tabular}}
-\caption{BA schedules: five-run medians; reprojection is the per-run mean. Runtime awaits isolated measurements.}
+\caption{BA schedules: medians over five runs; reprojection is the per-run mean.}
 \label{tab:ba_schedule}
 \end{table}
 
-End-only BA reduces median position error from 1.25 to 0.60 cm and scan distance from 1.71 to 1.42 cm. Per-run median position errors span 0.58--0.87 cm for end-only BA and 0.55--0.63 cm for every-image BA. The narrower observed range suggests less sensitivity to PnP randomness here, but five runs do not establish general robustness. We use end-only BA as the main refined variant without claiming a runtime advantage.
+End-only BA reduces median position error from 1.25 to 0.60 cm and scan distance from 1.71 to 1.42 cm. Per-run median position errors span 0.58--0.87 cm for end-only BA and 0.55--0.63 cm for every-image BA. The narrower observed range suggests less sensitivity to PnP randomness here, but five runs do not establish general robustness. We use end-only BA as the main refined variant.
 
 \subsection{Seed Quality and Bundle Adjustment}
 We compare selected pair $(26,27)$ and forced poor pair $(0,24)$ under no BA, end-only BA and every-image BA. All saved reconstructions register all 38 images. The poor seed uses relaxed admission checks, so this is a stress test rather than a controlled intervention on parallax alone.
-% results: courtyard_ba_ablation.json (good) and courtyard_seed_0_24_ba_ablation.json (bad,
-% POOR_SEED_CONFIG); medians over 5 runs. All runs registered 38/38 images.
 
 \begin{table}[htbp]
 \centering
@@ -215,80 +166,34 @@ Without BA, the poor seed has worse median position, rotation and scan errors, b
 
 Appendix~\ref{app:seeds} broadens the comparison to ten candidates. End-only BA improves median position error for every candidate, but their final quality still differs. The candidate that fails normal checks remains worst by median position error. Pre-solve match-count rank should not be interpreted as final-accuracy rank.
 
-\subsection{Ground-Truth vs Estimated Intrinsics}
-This planned comparison varies the source of calibration while controlling resolution, feature inputs, seed policy, registration and BA. It should separate sensitivity to calibration from pose/point refinement. Our completed BA implementation holds intrinsics fixed; optimising calibration would be a separate intervention.
-\todo{Integrate Burrala's protocol and repeated-run measurements; no result is claimed yet.}
-
-\begin{table}[htbp]
-\centering\small
-\begin{tabular}{llccc}
-\toprule
-Intrinsics & BA & Registered & Position (cm) & Chamfer (cm) \\
-\midrule
-Ground truth & None & -- & -- & -- \\
-Estimated & None & -- & -- & -- \\
-Ground truth & At end & -- & -- & -- \\
-Estimated & At end & -- & -- & -- \\
-\bottomrule
-\end{tabular}
-\caption{Intrinsics comparison template; measurements and aggregation pending.}
-\label{tab:intrinsics}
-\end{table}
-
-
-\subsection{Sequential vs Shuffled Image Order}
-Input permutation must be distinguished from forcing a registration sequence: our next-image rule uses mapped-track support and need not follow the input list. This experiment must document image-ID mapping, tie-breaking, seed selection and randomness.
-\todo{Integrate Muskan's protocol and measurements with and without BA; no result is claimed yet.}
-
-\begin{table}[htbp]
-\centering\small
-\begin{tabular}{llccc}
-\toprule
-Order & BA & Registered & Position (cm) & Chamfer (cm) \\
-\midrule
-Sequential & None & -- & -- & -- \\
-Shuffled & None & -- & -- & -- \\
-Sequential & At end & -- & -- & -- \\
-Shuffled & At end & -- & -- & -- \\
-\bottomrule
-\end{tabular}
-\caption{Image-order comparison template; measurements and aggregation pending.}
-\label{tab:image_order}
-\end{table}
-
-\subsection{Qualitative Results and Failure Analysis}
-Figure~\ref{fig:scene} provides scene context from the saved no-BA outputs. It is not a visual before/after BA comparison; BA conclusions rely on the repeated-run tables.
+\subsection{Qualitative Results}
+Figure~\ref{fig:scene} shows the reference scene and the sparse reconstruction without BA. The quantitative effect of BA is evaluated in Tables~\ref{tab:ba_schedule} and~\ref{tab:seed_ba}.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.43\linewidth]{cameras.png}\hfill
 \includegraphics[width=.48\linewidth]{reconstruction.png}
-\caption{Saved midterm outputs: reference cameras and scan (left), sparse no-BA reconstruction (right).}
+\caption{Reference cameras and laser scan (left), and sparse reconstruction without BA (right).}
 \label{fig:scene}
 \end{figure}
 
-
-% ---------------------------------------------------------------------------
 \section{Conclusion}
-We built an incremental SfM system from correspondences through sparse reconstruction and joint refinement. The completed courtyard experiments show improved camera and point accuracy with BA, while scheduling changes the balance among metrics. Seed studies motivate evaluating initialisation and refinement together. External-baseline, calibration, image-order, and Chamfer comparisons remain pending and are not conclusions of this draft.
+We built an incremental SfM system from feature correspondences through sparse reconstruction and joint refinement. On courtyard, BA improves camera and point accuracy, while its scheduling changes the balance among metrics. The seed experiments show that frequent refinement reduces sensitivity to the tested weak initialisation, although the remaining differences across candidate pairs demonstrate the importance of evaluating initialisation and refinement together.
 
-% ---------------------------------------------------------------------------
 \clearpage
-% Flush result floats before the discussion-only section.
 \section{Limitations and Future Work}
-Scene diversity is limited, and the system assumes static geometry, undistorted pinhole images and supplied calibration. Sparse point-to-scan accuracy does not establish surface completeness. The forced poor-seed test changes admission checks as well as the pair, limiting causal attribution. Future work should broaden evaluation, standardise scan coverage for symmetric distances, and investigate calibration refinement, stronger correspondences and scalable optimisation. Controlled protocols are required before making runtime or external-competitiveness claims.
+The evaluation is limited to courtyard and supplied calibration. Sensitivity to estimated intrinsics and input or registration order is not evaluated, and the study does not include a matched comparison against COLMAP. These omissions limit conclusions about generalisation and performance relative to other systems.
+
+The system assumes static geometry and undistorted pinhole images. One-way sparse point-to-scan distance assesses point accuracy but not surface completeness; symmetric Chamfer distance is not evaluated. The forced poor-seed test changes admission checks as well as the pair, limiting causal attribution. Future work should broaden scene diversity, standardise scan coverage for bidirectional evaluation, and investigate calibration refinement, stronger correspondences and more scalable optimisation.
 
 \clearpage
 \bibliographystyle{plain}
 \bibliography{../references}
 
-% ---------------------------------------------------------------------------
 \clearpage
 \appendix
 \section{Bundle Adjustment on the Top-10 Seed Candidates}
 \label{app:seeds}
-Each pair/schedule has three runs (seeds 0--2), all registering 38 views. Rank is pre-solve track-linked-match rank; the checks column records normal seed acceptance. A failing candidate is a forced stress case. Values are medians of per-run metrics; gains are ratios of unrounded median position errors. This differs from the five-run study in the main text.
-% results: /home/saumya/mr/eth3d/full_run/results/courtyard_top10_seeds_ba.json
-% medians over 3 runs; all registered 38/38. Sorted by position median with BA at end.
+Table~\ref{tab:top10} reports medians over three runs. All reconstructions register 38 views. Rank denotes the initial ordering by track-linked matches, and the checks column indicates normal seed acceptance. The rejected candidate is included as a forced stress case.
 
 \begin{table}[htbp]
 \centering
@@ -299,25 +204,20 @@ Each pair/schedule has three runs (seeds 0--2), all registering 38 views. Rank i
 Pair & Score rank & Passed checks & Pos.\ med (cm) & Pos.\ max (cm) & Scan med (cm) & BA gain \\
  & & & none $\to$ end & none $\to$ end & none $\to$ end & \\
 \midrule
-(5, 6) & 7 & yes & 1.33 $\to$ 0.61 & 6.3 $\to$ 4.0 & 2.85 $\to$ 1.41 & 2.2$\times$ \\
-(3, 4) & 6 & yes & 1.14 $\to$ 0.61 & 8.4 $\to$ 3.7 & 1.71 $\to$ 1.48 & 1.9$\times$ \\
-(35, 36) & 3 & yes & 1.79 $\to$ 0.64 & 11.0 $\to$ 4.8 & 1.82 $\to$ 1.46 & 2.8$\times$ \\
+(5, 6) & 3 & yes & 1.33 $\to$ 0.61 & 6.3 $\to$ 4.0 & 2.85 $\to$ 1.41 & 2.2$\times$ \\
+(3, 4) & 7 & yes & 1.14 $\to$ 0.61 & 8.4 $\to$ 3.7 & 1.71 $\to$ 1.48 & 1.9$\times$ \\
+(4, 5) & 8 & yes & 1.55 $\to$ 0.61 & 8.0 $\to$ 4.0 & 2.21 $\to$ 1.47 & 2.5$\times$ \\
+(35, 36) & 5 & yes & 1.79 $\to$ 0.64 & 11.0 $\to$ 4.8 & 1.82 $\to$ 1.46 & 2.8$\times$ \\
 (26, 27) & 2 & yes & 1.43 $\to$ 0.65 & 6.8 $\to$ 4.2 & 1.95 $\to$ 1.42 & 2.2$\times$ \\
 (2, 3) & 4 & yes & 1.80 $\to$ 0.75 & 11.9 $\to$ 3.5 & 2.19 $\to$ 1.56 & 2.4$\times$ \\
-(6, 7) & 9 & yes & 2.23 $\to$ 0.78 & 9.7 $\to$ 4.1 & 2.63 $\to$ 1.67 & 2.9$\times$ \\
-(34, 35) & 8 & yes & 1.81 $\to$ 0.82 & 6.4 $\to$ 6.2 & 2.18 $\to$ 1.60 & 2.2$\times$ \\
+(6, 7) & 10 & yes & 2.23 $\to$ 0.78 & 9.7 $\to$ 4.1 & 2.63 $\to$ 1.67 & 2.9$\times$ \\
+(34, 35) & 9 & yes & 1.81 $\to$ 0.82 & 6.4 $\to$ 6.2 & 2.18 $\to$ 1.60 & 2.2$\times$ \\
 (8, 9) & 1 & yes & 1.96 $\to$ 0.82 & 11.0 $\to$ 4.0 & 2.20 $\to$ 1.57 & 2.4$\times$ \\
-(0, 1) & 10 & yes & 1.83 $\to$ 0.91 & 10.8 $\to$ 4.3 & 2.05 $\to$ 1.65 & 2.0$\times$ \\
-(28, 29) & 5 & no & 5.17 $\to$ 1.13 & 25.2 $\to$ 11.9 & 5.56 $\to$ 1.74 & 4.6$\times$ \\
+(28, 29) & 6 & no & 5.17 $\to$ 1.13 & 25.2 $\to$ 11.9 & 5.56 $\to$ 1.74 & 4.6$\times$ \\
 \bottomrule
 \end{tabular}}
 \caption{Three-run summaries without BA and with BA at the end, sorted by refined median position error.}
 \label{tab:top10}
 \end{table}
 
-
-\section{Supplementary Diagnostics and Reproduction Details}
-The evidence directory contains per-run BA schedule, poor-seed and top-ten JSON records. A provenance manifest records original paths and checksums, plus hashes of the code inspected for drafting. These hashes do not establish the exact historical snapshot that produced an earlier run.
-
-The ablation entry point is \texttt{run\_ba\_ablation.py}. It loads cached feature and seed handoffs, varies the PnP random seed, and selects \texttt{none}, \texttt{end}, \texttt{every5} or \texttt{every1}. Forced-pair runs additionally select a pair and relaxed configuration. No experiment was relaunched for this draft. Build the report with \texttt{./report/build\_report.sh}.
 \end{document}

@@ -1,31 +1,53 @@
 # Final report
 
-The base narrative now covers introduction, related work, formulation, the
-complete method and experimental setup. Results explain BA schedule and seed
-ablations. Intrinsics, image-order, COLMAP, Chamfer, author details, final code
-revision and dependency versions remain pending. Per-run JSON records and a
-provenance manifest are included in evidence/. Tables are aggregated from these
-records. Source hashes identify inspected code, not proven historical run code.
+The report covers the implemented SfM pipeline, BA schedules and seed
+comparisons. The PDF includes only completed comparisons. Estimated-intrinsics,
+image-order, matched COLMAP and Chamfer evaluations are described as limitations,
+with no placeholder tables. The author line currently identifies Team SMS.
 
 ## Build on NLTM
 
-From the repository root, run:
+From the repository root:
 
     ./report/build_report.sh
 
-The script uses Tectonic from PATH or ~/.local/bin/tectonic. It creates
-report/SMS-Final.pdf and keeps compiler logs. Missing LaTeX packages are
-downloaded on first use and cached in the user's cache directory.
-The bibliography is ../references.bib; nocite currently exposes the source
-list and should become contextual citations during drafting.
+The script uses Tectonic from PATH or ~/.local/bin/tectonic and writes
+report/SMS-Final.pdf. Missing LaTeX packages are downloaded once and cached.
+The bibliography is ../references.bib; only entries cited in the text are
+included. Build instructions and preparation notes belong here, not in the PDF.
 
-## Complete the framework
+## Experiment evidence and reproduction
 
-- Replace TODO markers with final text and supported analysis.
-- Recheck retained BA/seed numbers against outputs named in LaTeX comments.
-- Fill the COLMAP, Chamfer, intrinsics and image-order results.
-- Runtime entries await isolated timing measurements.
-- Keep limitations and future work immediately before references with no results.
-- Enforce eight main pages excluding references and up to two appendix pages.
-- Compile and inspect the PDF, then commit and push each completed report edit
-  with the source, bibliography if changed, and SMS-Final.pdf.
+Per-run JSON snapshots and provenance.json are stored in evidence/. The
+manifest records source locations, checksums and available version information.
+Inspected-code hashes alone do not establish which historical code produced a
+run. Preserve that distinction when extending the report.
+
+The BA schedule study is run with run_ba_ablation.py. It loads the cached
+feature handoff and seed, varies the PnP random seed, and supports schedules
+none, end, every5 and every1. The poor-seed study also supplies a forced pair
+and the relaxed admission configuration. The current top-ten results use
+run_seed_ba_ablation.py and the track-linked-match candidate ordering.
+
+Results are computed for each reconstruction and then summarised by the
+median across runs. Appendix BA gains are ratios of the unrounded median
+position errors. The report uses five runs for schedules/poor-seed comparisons
+and three for the top-ten study. No experiments were relaunched for this
+editorial cleanup.
+
+Saved timings include competing jobs. If timing is added later, rerun with
+controlled load and record hardware, timed stages, dependency versions and the
+exact code revision. Timing is currently excluded from the paper.
+
+## Updating and submitting
+
+- Add estimated-intrinsics, image-order, COLMAP and Chamfer comparisons only
+  when their measurements and common evaluation protocols are available.
+- Confirm the author details before submission.
+- Preserve A4, 11-point article, 2 cm margins, eight main pages excluding
+  references, and up to two appendix pages.
+- Keep Limitations and Future Work immediately before references and
+  discussion-only.
+- Compile, inspect and commit/push each completed report edit with the
+  updated source and PDF. Stage report paths explicitly to preserve unrelated
+  changes in the shared checkout.

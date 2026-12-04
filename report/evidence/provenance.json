@@ -15,7 +15,8 @@
     {
       "path": "courtyard_top10_seeds_ba.json",
       "original": "/home/saumya/mr/eth3d/full_run/results/courtyard_top10_seeds_ba.json",
-      "sha256": "b51d68dd3856e3d22efc3a101ec66895cfd2164f7e723b7554ffb60ad7edf92f"
+      "sha256": "f61108d1ad822476f41445b7976e6cbc215e78d615bb5dc7ee15873ed87a50ac",
+      "produced_by": "run_seed_ba_ablation.py at commit 9b35e35 (track-linked-match ranking), 3 runs, seeds 0-2"
     }
   ],
   "inspected_code": [
