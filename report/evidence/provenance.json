@@ -62,5 +62,36 @@
       "title": "ETH3D",
       "url": "https://www.eth3d.net/data/schoeps2017cvpr.pdf"
     }
-  ]
+  ],
+  "fixed_reference_validation": {
+    "protocol": {
+      "name": "fixed_full_reference_v1",
+      "reference_sha256": "5ea81716d7e033e114a6b127a1bdf2b9d83fd3b6fdc32c390e5d214949731acd",
+      "n_reference": 690625,
+      "voxel_m": 0.05,
+      "support": "entire supplied aligned evaluation scan",
+      "crop": null,
+      "distance": "mean unsquared Euclidean NN in both directions, average",
+      "run_id": "ee49df77-aada-4f2d-844b-60b16cf36e9c",
+      "source_commit": "2a8026b878f9ed3afbd38a4f1e89bd36cde96287"
+    },
+    "python": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:09:02) [GCC 11.2.0]",
+    "numpy": "2.2.6",
+    "scipy": "1.16.3",
+    "opencv": "4.13.0",
+    "pycolmap": "4.2.1",
+    "conditions": 70,
+    "failures": 0
+  },
+  "final_evidence_checksums": {
+    "courtyard_ba_ablation.json": "f954cd50f5a070df954c6461bcdc9c2df445f19574ab1806c873abc5d7aa60bf",
+    "courtyard_intrinsics_experiment.json": "955c312ff86f20cc984d95129c16c5ba4acb2002da6a022d81975f0df846dad5",
+    "courtyard_order_experiment_window3.json": "9558601bb02e9f55b578113c35effba2270ef5f70542085b41bce2db4646dffd",
+    "courtyard_order_experiment_window5.json": "6cbe2bb7ea5372374a5eeb5e90821668ecd96b94959c6e62e8484cd5dee034cc",
+    "courtyard_seed_0_24_ba_ablation.json": "7a6267ab48af176712cd5431f4869c10c60439bae966271c92c508b997211831",
+    "courtyard_seed_evaluation.json": "8d0229c58912988cff114a37b620c1fe223482ee0a90e6f695771e76beeda0bf",
+    "courtyard_top10_seeds_ba.json": "f61108d1ad822476f41445b7976e6cbc215e78d615bb5dc7ee15873ed87a50ac",
+    "fixed_reference_manifest.json": "7f8cf35c7612e5a1d0532957a737967ce3aaf0c87548c532f2decd6b2b0b4aa1",
+    "truck_every3_order_experiment_window3.json": "875c5e9f8f28ba57826e5b5905b28615410599dbf198603b93053070e82e98cc"
+  }
 }

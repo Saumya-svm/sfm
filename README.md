@@ -243,6 +243,7 @@ Outputs written by `run_pipeline.py`:
   - `reprojection_hist.png`: distribution of final reprojection errors
   - `scan_distances.png`: histogram of point distances to the ground-truth laser scan
   - `points.ply`: colorized 3D point cloud (open with MeshLab or Open3D)
+  - `cameras.json`: camera poses, intrinsics, and (evaluation only) the reference camera centres and the alignment to the reference; read by `view_open3d.py`
   - `viewer.html` (only with `--view`): interactive 3D view of the points and cameras, opened in a browser
   - `log.txt`: full per-step registration table and reasons for unregistered images
   - `metrics.json`: machine-readable reconstruction and evaluation statistics
@@ -265,6 +266,48 @@ Results with the default settings (scale 0.25, no bundle adjustment):
 
 The 6 pipes images that are not registered have at most 6 correspondences to the map. Their verified matches link them only to each other or to a single registered image (e.g. 5-6-7 only through 6-8), so none of their tracks can be triangulated.
 
+### Viewing in Open3D
+
+`view_open3d.py` shows one results folder in an Open3D window: the coloured points, a frustum per camera (seed pair blue, others orange), the reference camera centres (green) with a red line from each camera to its reference, and optionally a second run (grey) and the laser scan.
+
+```bash
+pip install open3d
+
+python3 view_open3d.py results/courtyard                                   # one run
+python3 view_open3d.py results/courtyard_ba_end --compare results/courtyard  # with vs without BA
+python3 view_open3d.py results/courtyard --scan-dir ../data/eth3d/courtyard/dslr_scan_eval
+```
+
+Mouse drag rotates, scroll zooms, shift+drag pans, `+`/`-` change the point size, `H` lists the keys. Options: `--no-reference`, `--frustum 0.05` (bigger frustums), `--point-size 3`, `--scan-voxel 0.02` (denser scan).
+
+It needs a display, so run it on your own machine (copy the results folder over). On a server without one, `--export DIR` writes the same scene as PLY files (`points.ply`, `cameras.ply` with the frustums, `cloud_*.ply` for the overlays) to open in MeshLab or CloudCompare. If Open3D fails to import with `libEGL.so.1` or `GLIBCXX_3.4.30` errors, install the OpenGL libraries (`sudo apt install libegl1 libgl1`) or, in conda, `conda install -c conda-forge libegl libgl libstdcxx`.
+
+## Final Experiments
+
+All scripts reuse saved feature handoffs, run each condition several times (PnP random seeds 0-4), and use reference poses and scans only for grading, and write a JSON file plus a median table. Grading (`experiment_common.py`) reports camera position and rotation error after Sim(3) alignment, the median distance of the points to the scan, and the Chamfer distance (`chamfer_distance` in `reconstruction_evaluation.py`): the mean of accuracy (point to nearest scan point) and completeness (scan point to nearest reconstructed point), with the full evaluation scan voxel-downsampled once to 5 cm. Both directions use the identical fixed reference set; there is no reconstruction-dependent crop. One-way scan medians remain distances to the original full-resolution scan.
+
+**Image order** (`run_order_experiment.py`): re-indexes the images in the original order or a random shuffle and reruns the seed and incremental stages, with exhaustive matching (all pairs) and with sequential matching (each image matched only to the next `--window` images in the given order).
+
+```bash
+python3 run_order_experiment.py --out ../data/features_output --scene courtyard \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval --window 3
+```
+
+**Intrinsics and COLMAP** (`run_intrinsics_experiment.py`, needs `pip install pycolmap`): runs COLMAP on the same downscaled images, self-calibrated and with the ground-truth intrinsics fixed (the COLMAP reference rows), then runs our pipeline with the ground-truth K and with COLMAP's estimated K, without and with BA.
+
+```bash
+python3 run_intrinsics_experiment.py ../data/eth3d/courtyard --out ../data/features_output \
+    --scan-dir ../data/eth3d/courtyard/dslr_scan_eval --work ../data/colmap_work
+```
+
+**Tanks and Temples** (`colmap_to_eth3d.py`): converts a binary COLMAP model (images plus `sparse/0/`) to the ETH3D layout, rescaling K if the images are smaller than the COLMAP camera, so `run_pipeline.py` runs on it unchanged. The COLMAP poses become the reference (COLMAP units, not metres; there is no scan). We used Truck from the Gaussian Splatting copy of Tanks and Temples (251 undistorted frames at 979x546).
+
+```bash
+python3 colmap_to_eth3d.py ../data/tnt/truck ../data/tnt/truck_every3 --every 3
+python3 run_pipeline.py ../data/tnt/truck_every3 --scale 1.0 --out ../data/tnt_output
+python3 run_pipeline.py ../data/tnt/truck_every3 --scale 1.0 --out ../data/tnt_output --reuse --ba-at-end
+```
+
 ## Code Resources
 
 - [rohana96/SfM](https://github.com/rohana96/SfM)
@@ -272,3 +315,42 @@ The 6 pipes images that are not registered have at most 6 correspondences to the
 ## Conceptual Resources
 
 - [Foundations of Computer Vision](https://visionbook.mit.edu/) — Antonio Torralba, Phillip Isola, William T. Freeman (MIT Press, 2024)
+
+## Validated fixed-reference final evaluation
+
+The final report uses the full aligned courtyard evaluation scan, voxelised once
+at 0.05 m, for both unsquared Chamfer directions. All 70 unique courtyard
+conditions and both cached COLMAP models use the same 690,625 reference points.
+See report/evidence/fixed_reference_manifest.json for the reference hash,
+validated source snapshot, versions and run identity.
+
+To repeat the evaluation from cached feature handoffs and COLMAP models:
+
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python rescore_final_experiments.py --data-root /path/to/eth3d --output /path/to/fixed_reference --workers 4
+
+The runner saves all individual reconstructions alongside the output JSON, so
+future metrics can be recomputed without rerunning geometry. It does not refit
+COLMAP or re-extract features. It needs NumPy, SciPy, OpenCV and pycolmap; the
+validated versions and Python version are in the manifest.
+
+Truck reference poses are COLMAP estimates in arbitrary model units.
+Position percentages divide by the full 84-view reference camera extent for
+every condition; they never divide by the surviving subset's extent.
+Console distance columns use raw reference units (metres for courtyard,
+arbitrary model units for Truck), not a universal centimetre label. Runs
+with fewer than three registered reference cameras have no camera-error
+metric. Report both registration coverage and valid metric counts.
+
+Verification:
+
+    python -m unittest discover
+
+This includes analytic zero-distance, symmetry, missing-region, empty-cloud
+and fixed-reference-normalisation checks.
+
+Build the report:
+
+    ./report/build_report.sh
+
+The author line currently identifies Team SMS. Confirm team author details
+before submission. No experiment or figure needs agent instruction files.

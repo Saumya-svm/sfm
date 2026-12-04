@@ -229,6 +229,19 @@ def main():
                            threshold=config.max_reprojection_error_px)
     colors = point_colors(args.scene_dir, A, points3d, logs["observations"])
     save_ply(points3d, os.path.join(results_dir, "points.ply"), colors)
+    # Cameras for view_open3d.py: poses, intrinsics, and (evaluation only) the reference
+    # camera centres and the similarity that maps this reconstruction onto the reference.
+    cameras = {
+        "image_names": {i: names[i] for i in camera_poses},
+        "K": {i: K[i] if isinstance(K, dict) else K for i in camera_poses},
+        "poses": {i: {"R": R, "t": t} for i, (R, t) in camera_poses.items()},
+        "seed_pair": pair,
+        "reference_centers": gt_in_recon,
+        "sim3_to_reference": None if evaluation is None else
+            dict(zip(("s", "R", "t"), evaluation["sim3"])),
+    }
+    with open(os.path.join(results_dir, "cameras.json"), "w") as f:
+        json.dump(to_jsonable(cameras), f)
     with open(os.path.join(results_dir, "log.txt"), "w") as f:
         f.write(log_text + "\n")
         if evaluation is not None:

@@ -16,13 +16,13 @@
 \maketitle
 
 \begin{abstract}
-We implement an incremental structure-from-motion system that estimates camera poses and a sparse 3D map from calibrated images. The pipeline combines SIFT matching, geometric verification, tracks, two-view initialisation, PnP registration, triangulation, and robust bundle adjustment (BA). On ETH3D courtyard, we evaluate BA frequency and sensitivity to initialisation. Across five runs with the selected seed, end-only BA reduces median camera-position error from 1.25 to 0.60 cm. More frequent BA gives lower median rotation error but does not improve every accuracy measure.
+We implement incremental structure from motion with SIFT correspondences, robust two-view initialisation, PnP registration, multiview triangulation and bundle adjustment (BA). ETH3D courtyard experiments examine seed geometry, BA frequency, calibration and image order; a sampled Tanks and Temples Truck sequence provides a second scene. Across five courtyard runs with supplied calibration, end-only BA reduces median camera-position error from 1.25 to 0.60 cm. Estimated intrinsics and sequential matching expose calibration sensitivity and incomplete registration. Point-cloud comparisons use an unsquared symmetric Chamfer distance against one fixed full evaluation scan.
 \end{abstract}
 
 \section{Introduction}
 Recovering scene geometry and camera motion from overlapping photographs is a central task in 3D vision. Incremental SfM starts with a small model, registers further images, and extends the map. Errors in correspondences and intermediate geometry motivate robust estimation and joint refinement~\cite{schonberger2016sfm}.
 
-Our project implements this chain with explicit interfaces between features, tracks, poses, and points. The aim is to build and evaluate a geometric system, rather than propose a new SfM algorithm. We study how joint refinement changes accuracy, whether BA frequency matters, and how seed quality interacts with BA. Figure~\ref{fig:ba_schedule} and Appendix~\ref{app:schedules} address the first two questions; Table~\ref{tab:seed_ba} and Appendix~\ref{app:seeds} address the third.
+Our project implements this chain with explicit interfaces between features, tracks, poses, and points. The aim is to build and evaluate a geometric system, rather than propose a new SfM algorithm. We study seed geometry, joint refinement, calibration sensitivity and image-order effects, and extend the evaluation to a Truck subset. Figure~\ref{fig:ba_schedule} and Appendix~\ref{app:schedules} compare refinement schedules. Tables~\ref{tab:seed_geometry} and~\ref{tab:seed_ba} examine seed geometry and its interaction with BA; Tables~\ref{tab:intrinsics} and~\ref{tab:order} address calibration and order.
 
 \section{Related Work}
 SIFT provides local features designed to tolerate scale and rotation changes, with descriptors for matching across views~\cite{lowe2004distinctive}. We use SIFT correspondences followed by geometric verification. Our system follows the incremental organisation described by Sch\"onberger and Frahm~\cite{schonberger2016sfm}: initialise a two-view model, register images, triangulate points, filter outliers, and refine the reconstruction.
@@ -85,20 +85,34 @@ The first seed pose is held fixed, removing six gauge freedoms. Fixing the large
 After BA, observations behind their cameras or beyond 2 pixels reprojection error are removed. Points with fewer than two observations or insufficient ray angle are deleted; tracks remain available for later triangulation. We study no BA, end-only BA, BA every five new registrations plus final refinement, and BA after every new registration. Each adjustment covers the current map rather than a sliding window.
 
 \section{Experimental Setup}
-\subsection{Dataset and Preprocessing}
-We evaluate on ETH3D courtyard: 38 calibrated views and an aligned laser scan~\cite{schops2017eth3d}. Images are resized by 0.25 to $1551\times1034$ pixels; focal lengths and principal points are scaled identically. Feature coordinates have no additional pixel-centre shift. The feature handoff, seed, and evaluation-only reference poses are saved separately. Figure~\ref{fig:scene} in Appendix~\ref{app:overview} shows the reference scene and sparse reconstruction.
+\subsection{Datasets and Preprocessing}
+Courtyard from ETH3D provides 38 calibrated images and an aligned evaluation scan~\cite{schops2017eth3d}. Our images are resized by 0.25 to approximately $1551\times1034$ pixels, with intrinsics scaled identically. COLMAP copies are cropped at the top-left to a common $1550\times1032$ size without shifting the coordinate origin. This small boundary difference and each system's own feature/matching implementation make the comparison a system-level evaluation.
+
+We also use Truck from Tanks and Temples~\cite{knapitsch2017tanks}: every third frame gives 84 of 251 undistorted views at $979\times546$. COLMAP poses are the reference for this subset, not independent metric ground truth. Truck has no scan evaluation. Figure~\ref{fig:scene} in Appendix~\ref{app:overview} illustrates courtyard.
+
 \subsection{Evaluation Metrics}
-We report registered images, point count, and mean Euclidean pixel reprojection error over retained observations. Camera centres are $\mathbf C_i=-R_i^\top\mathbf t_i$. A least-squares similarity $T(\mathbf C)=sA\mathbf C+\mathbf b$ aligns estimated centres to reference centres. Position errors are $\|T(\mathbf C_i)-\mathbf C_i^{\mathrm{GT}}\|_2$, in centimetres.
+We report registered images, point count and mean Euclidean pixel reprojection error over retained observations. Camera centres are $\mathbf C_i=-R_i^\top\mathbf t_i$. A least-squares similarity aligns estimated centres to reference centres, giving position errors in cm for courtyard. Truck errors are percentages of the full 84-view reference camera extent, fixed at 13.045 reference units across all conditions.
 
-Rotation error uses a separate orientation-frame fit: project $\sum_i(R_i^{\mathrm{GT}})^\top R_i$ onto $\mathrm{SO}(3)$ to obtain $A_R$, then compare $R_iA_R^\top$ with $R_i^{\mathrm{GT}}$. This differs from using the centre-fit rotation and avoids tying orientation evaluation to poorly conditioned camera-centre geometry.
+Rotation uses a separate orientation-frame fit: project $\sum_i(R_i^{\mathrm{ref}})^\top R_i$ onto $\mathrm{SO}(3)$ to obtain $A_R$, then compare $R_iA_R^\top$ with $R_i^{\mathrm{ref}}$. Errors describe registered views only; fewer than three reference correspondences cannot be aligned. Coverage and valid-run counts therefore accompany conditional pose errors.
 
-Sparse points are transformed by the centre-based similarity and queried against the aligned scan. We report median unsquared Euclidean nearest-neighbour distance in cm. This is one-way accuracy, not symmetric Chamfer distance.
-\subsection{Baselines and Controlled Comparisons}
-The internal baseline disables BA, and the main refined variant runs BA at the end. Schedule experiments reuse the same feature handoff and seed, changing only the BA schedule and PnP random seed.
+Sparse points are transformed by the centre-based similarity. We retain the median distance to the original full-resolution scan as a one-way accuracy statistic. Chamfer uses a separate fixed set $S$: the \emph{entire} aligned evaluation scan, voxel-downsampled once at 5 cm, identically for every method and both directions:
+\begin{equation}
+ C(P,S)=\frac12\left[
+ \frac1{|P|}\sum_{\mathbf p\in P}\min_{\mathbf s\in S}\|\mathbf p-\mathbf s\|_2+
+ \frac1{|S|}\sum_{\mathbf s\in S}\min_{\mathbf p\in P}\|\mathbf s-\mathbf p\|_2
+ \right].
+ \label{eq:chamfer}
+\end{equation}
+Distances are unsquared Euclidean norms. The two terms are mean accuracy and completeness. No reference crop depends on the prediction. This global mean score is sensitive to outliers and missing coverage, including scan regions outside the photographed area.
 
-The forced poor-seed study uses $(0,24)$ with relaxed point/median-angle and cross-view rejection thresholds. It therefore tests the combined effect of a forced pair and relaxed admission checks, rather than isolating baseline length alone.
-\subsection{Repeated Runs}
-BA schedules and the poor-seed comparison use five PnP random seeds, 0--4; the top-ten study uses three, 0--2. Table entries are medians over runs. Position and rotation medians are computed across cameras within each run, while the maximum position statistic describes the worst camera in that run.
+\subsection{Controlled Comparisons and Repetitions}
+The baseline disables BA; the main refined variant uses BA at the end. Schedule studies reuse a handoff and seed. The forced poor pair $(0,24)$ uses relaxed parallax and cross-view checks, a combined intervention rather than an isolated baseline-length change.
+
+COLMAP runs once with supplied per-image intrinsics held fixed and once self-calibrating a shared pinhole camera. Our calibration experiment uses supplied per-image $K$ or COLMAP's shared estimate, fixed during our BA. Verification and tracks are rebuilt with estimated $K$, so the intervention is end-to-end calibration rather than BA alone.
+
+Original image order is compared with five permutations. Exhaustive matching retains all verified pairs; sequential matching retains pairs within three positions and rebuilds tracks. Courtyard additionally tests window five. Seed and next-image selection remain automatic: permuting inputs is not forcing a registration sequence. Run index controls permutation and PnP randomness.
+
+Schedules, calibration and order conditions have five runs (seeds 0--4); the top-ten study has three. Entries are medians over runs. Position/rotation medians and maximum position error are first calculated over registered cameras within a run. Separate valid counts identify conditions with alignment failures.
 
 \section{Results and Ablation Studies}
 
@@ -133,19 +147,22 @@ Median reprojection error (px) & 0.040 & 0.046 \\
 \end{figure}
 
 \subsection{Main Result}
-Table~\ref{tab:main} compares the no-BA baseline and end-only BA. Both register all 38 images in every run. Figure~\ref{fig:ba_schedule} shows run-to-run position errors; Appendix~\ref{app:schedules} reports the other schedule metrics.
+Table~\ref{tab:main} compares full courtyard reconstructions: all methods register every view. End-only BA improves our camera accuracy; the supplied-calibration COLMAP model provides a strong pose reference. Independent correspondence pipelines and minor crop differences prevent attributing the gap to a single component. Chamfer evaluates sparse-cloud accuracy and coverage against the common full scan, rather than measuring pose error. Figure~\ref{fig:ba_schedule} and Appendix~\ref{app:schedules} retain the separate BA schedule study.
 
 \begin{table}[htbp]
 \centering
-\begin{tabular}{lccc}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
 \toprule
-Method & Pos.\ median (cm) & Pos.\ max (cm) & Rot.\ median ($^\circ$) \\
+Method & Pos.\ median (cm) & Pos.\ max (cm) & Rot.\ median ($^\circ$) & Chamfer (cm) \\
 \midrule
-Ours, no BA & 1.25 & 6.80 & 0.075 \\
-Ours, BA at end & 0.60 & 3.44 & 0.033 \\
+Ours, supplied $K$, no BA & 1.25 & 6.80 & 0.075 & 45.9 \\
+Ours, supplied $K$, BA at end & 0.60 & 3.43 & 0.033 & 45.4 \\
+COLMAP, supplied $K$ & 0.52 & 2.20 & 0.031 & 53.5 \\
+COLMAP, self-calibrated & 4.53 & 10.73 & 0.079 & 50.0 \\
 \bottomrule
-\end{tabular}
-\caption{Camera errors with and without BA at the end; medians over five runs.}
+\end{tabular}}
+\caption{Camera errors and Chamfer distance on courtyard. Ours: medians over five runs. COLMAP: one run per calibration setting. Chamfer uses one common full reference scan.}
 \label{tab:main}
 \end{table}
 
@@ -186,14 +203,77 @@ Without BA, the poor seed has worse median position, rotation and scan errors, b
 
 Appendix~\ref{app:seeds} broadens the comparison to ten candidates. End-only BA improves median position error for every candidate, but their final quality still differs. The candidate that fails normal checks remains worst by median position error. Pre-solve match-count rank should not be interpreted as final-accuracy rank.
 
+\subsection{Ground-Truth vs Estimated Intrinsics}
+\begin{table}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Intrinsics & BA & Pos.\ med (cm) & Pos.\ max (cm) & Rot.\ med ($^\circ$) & Scan med (cm) & Chamfer (cm) \\
+\midrule
+Supplied & None & 1.25 & 6.80 & 0.075 & 1.71 & 45.9 \\
+Supplied & At end & 0.60 & 3.43 & 0.033 & 1.42 & 45.4 \\
+COLMAP estimate & None & 4.33 & 12.45 & 0.138 & 3.35 & 48.8 \\
+COLMAP estimate & At end & 3.82 & 12.14 & 0.131 & 2.82 & 47.2 \\
+\bottomrule
+\end{tabular}}
+\caption{Our pipeline with ground-truth and COLMAP-estimated intrinsics on courtyard; medians over five runs. COLMAP's focal length is within 0.11\% of the mean supplied focal length; its principal point is 3.8\,px off.}
+\label{tab:intrinsics}
+\end{table}
+
+The shared estimate is close to the mean supplied focal length, but its principal point differs by 3.8 pixels. Our median position error with this calibration changes from 4.33 to 3.82 cm with end-only BA. Joint refinement improves the estimate without removing sensitivity to fixed calibration. The experiment changes calibration sharing, parameters and verification inputs together; it cannot isolate a focal-length or principal-point effect.
+
+\subsection{Image Order}
+\begin{table}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllcccccc}
+\toprule
+ & & & \multicolumn{3}{c}{Courtyard} & \multicolumn{3}{c}{Truck} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}
+Matching & Order & BA & Reg. & Pos.\ med (cm) & Rot.\ med ($^\circ$) & Reg. & Pos.\ med (\%) & Rot.\ med ($^\circ$) \\
+\midrule
+Exhaustive & Original & None & 38/38 & 1.25 & 0.075 & 84/84 & 0.39 & 0.380 \\
+Exhaustive & Original & At end & 38/38 & 0.60 & 0.033 & 84/84 & 0.09 & 0.102 \\
+Exhaustive & Shuffled & None & 38/38 & 1.67 & 0.096 & 84/84 & 0.42 & 0.334 \\
+Exhaustive & Shuffled & At end & 38/38 & 0.80 & 0.037 & 84/84 & 0.25 & 0.237 \\
+Sequential & Original & None & 16/38 & 1.33 & 0.057 & 12/84 & 0.12 & 0.433 \\
+Sequential & Original & At end & 16/38 & 1.61 & 0.036 & 12/84 & 0.05 & 0.085 \\
+Sequential & Shuffled & None & 11/38 & 1.14 & 0.067 & 4/84 & 0.15$^\dagger$ & 0.306$^\dagger$ \\
+Sequential & Shuffled & At end & 11/38 & 1.14 & 0.050 & 4/84 & 0.11$^\dagger$ & 0.356$^\dagger$ \\
+\bottomrule
+\end{tabular}}
+\caption{Original vs shuffled image order; medians over five runs (five shuffles). Exhaustive matching uses all pairs; sequential matching keeps only pairs at most three positions apart in the given order. Errors are over the registered cameras only. Truck percentages use the fixed full-reference extent. $\dagger$: pose metrics use 3/5 alignable runs; registration uses all five.}
+\label{tab:order}
+\end{table}
+
+Exhaustive matching registers all views under both input orders on both scenes; sequential matching loses substantial coverage. In shuffled sequential Truck runs, only three runs have enough cameras for alignment. Conditional pose errors on these small surviving subsets do not establish a better reconstruction. Increasing the courtyard window from three to five changes median shuffled registration from 11 to 29 views, still below full coverage. Shuffling changes neighbourhoods, tracks and potentially the seed; exhaustive-order differences can also reflect reindexing and stochastic estimation.
+
+\subsection{Tanks and Temples: Truck}
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+BA & Registered & Points & Pos.\ med (\%) & Pos.\ max (\%) & Rot.\ med ($^\circ$) \\
+\midrule
+None & 84/84 & 18,456 & 0.39 & 0.84 & 0.380 \\
+At end & 84/84 & 18,058 & 0.09 & 0.16 & 0.102 \\
+\bottomrule
+\end{tabular}
+\caption{Truck (Tanks and Temples), every third frame; medians over five runs. Position errors in \% of the camera extent, against COLMAP's poses.}
+\label{tab:truck}
+\end{table}
+
+Both variants register all 84 sampled views. End-only BA changes median position error from 0.39\% to 0.09\% of the fixed reference extent and reduces rotation error. This measures closer agreement with COLMAP poses, not absolute real-world accuracy. Its scale-normalised effect should not be compared directly with courtyard's centimetre errors.
+
 \section{Conclusion}
-We built an incremental SfM system from feature correspondences through sparse reconstruction and joint refinement. On courtyard, BA improves camera and point accuracy, while its scheduling changes the balance among metrics. The seed experiments show that frequent refinement reduces sensitivity to the tested weak initialisation, although the remaining differences across candidate pairs demonstrate the importance of evaluating initialisation and refinement together.
+We implemented incremental SfM from features through robust initialisation, multiview reconstruction and BA. Seed evaluation demonstrates why reprojection error alone is insufficient. BA improves measured accuracy with schedule-dependent tradeoffs; fixed-intrinsics refinement retains calibration sensitivity. Sequential matching can sacrifice coverage under the tested orders. Truck extends the evidence to a second scene using COLMAP references. A common full-scan Chamfer protocol complements camera errors with a coverage-sensitive sparse-cloud measure.
 
 \clearpage
 \section{Limitations and Future Work}
-The evaluation is limited to courtyard and supplied calibration. Sensitivity to estimated intrinsics and input or registration order is not evaluated, and the study does not include a matched comparison against COLMAP. These omissions limit conclusions about generalisation and performance relative to other systems.
+Scene diversity remains limited. Truck uses a sampled sequence and COLMAP-derived poses rather than independent ground truth. External COLMAP comparisons have no repeated-run uncertainty, while correspondence-pipeline and boundary-crop differences limit attribution to individual components. The estimated-calibration intervention changes several parameters and verification together.
 
-The system assumes static geometry and undistorted pinhole images. One-way sparse point-to-scan distance assesses point accuracy but not surface completeness; symmetric Chamfer distance is not evaluated. The forced poor-seed test changes admission checks as well as the pair, limiting causal attribution. Future work should broaden scene diversity, standardise scan coverage for bidirectional evaluation, and investigate calibration refinement, stronger correspondences and more scalable optimisation.
+Sparse clouds do not represent full surfaces. Full-scan Chamfer penalises scan regions outside image coverage and is sensitive to density and outliers; it is not a dense benchmark completeness score. Camera errors on partial reconstructions describe only surviving views, with weak alignment when few remain. The poor-seed test also changes admission checks. Future work should broaden independent references, separate calibration/matching interventions and evaluate visibility regions defined independently of predictions.
 
 \clearpage
 \bibliographystyle{plain}
@@ -229,7 +309,6 @@ Pair & Score rank & Passed checks & Pos.\ med (cm) & Pos.\ max (cm) & Scan med (
 \caption{Three-run summaries without BA and with BA at the end, sorted by refined median position error.}
 \label{tab:top10}
 \end{table}
-
 
 \section{Bundle Adjustment Schedule Metrics}
 \label{app:schedules}

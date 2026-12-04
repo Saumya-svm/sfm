@@ -1,0 +1,20 @@
+{
+  "protocol": {
+    "name": "fixed_full_reference_v1",
+    "reference_sha256": "5ea81716d7e033e114a6b127a1bdf2b9d83fd3b6fdc32c390e5d214949731acd",
+    "n_reference": 690625,
+    "voxel_m": 0.05,
+    "support": "entire supplied aligned evaluation scan",
+    "crop": null,
+    "distance": "mean unsquared Euclidean NN in both directions, average",
+    "run_id": "ee49df77-aada-4f2d-844b-60b16cf36e9c",
+    "source_commit": "2a8026b878f9ed3afbd38a4f1e89bd36cde96287"
+  },
+  "python": "3.13.5 | packaged by Anaconda, Inc. | (main, Jun 12 2025, 16:09:02) [GCC 11.2.0]",
+  "numpy": "2.2.6",
+  "scipy": "1.16.3",
+  "opencv": "4.13.0",
+  "pycolmap": "4.2.1",
+  "conditions": 70,
+  "failures": 0
+}

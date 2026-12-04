@@ -38,7 +38,8 @@ from two_view_init import (
     initialize_seed,
 )
 
-SCHEDULES = {"none": dict(), "end": dict(ba_at_end=True)}
+SCHEDULES = {"none": dict(), "end": dict(ba_at_end=True), "every1": dict(ba_every=1)}
+DEFAULT_SCHEDULES = ["none", "end"]
 _DATA = {}
 
 
@@ -122,6 +123,7 @@ def main():
     parser.add_argument("--top", type=int, default=10)
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--schedules", nargs="+", default=DEFAULT_SCHEDULES, choices=list(SCHEDULES))
     args = parser.parse_args()
 
     prefix = os.path.join(args.out, f"{args.scene}_scale{args.scale}")
@@ -133,14 +135,15 @@ def main():
     seeds = _seeds(handoff, args.top)
     _DATA["data"] = (handoff, seeds, gt_poses, scan)
 
-    jobs = [(pair, schedule, run) for pair in seeds for schedule in SCHEDULES
+    jobs = [(pair, schedule, run) for pair in seeds for schedule in args.schedules
             for run in range(args.runs)]
     with mp.get_context("fork").Pool(args.workers) as pool:
         results = list(pool.imap_unordered(_run, jobs))
     results.sort(key=lambda r: (r["rank"], list(SCHEDULES).index(r["schedule"]), r["run"]))
 
     os.makedirs(args.results, exist_ok=True)
-    path = os.path.join(args.results, f"{args.scene}_top{args.top}_seeds_ba.json")
+    suffix = "" if args.schedules == DEFAULT_SCHEDULES else "_" + "_".join(args.schedules)
+    path = os.path.join(args.results, f"{args.scene}_top{args.top}_seeds_ba{suffix}.json")
     with open(path, "w") as f:
         json.dump(results, f, indent=2)
     print(f"\nMedian over {args.runs} runs ({args.scene}):")

@@ -125,6 +125,66 @@ def scan_distance_stats(distances, thresholds=(0.02, 0.05, 0.10)):
     return stats
 
 
+def voxel_downsample(points, voxel):
+    """One point (the first) per occupied voxel of the given size."""
+    points = np.asarray(points, dtype=float)
+    keys = np.floor(points / voxel).astype(np.int64)
+    _, keep = np.unique(keys, axis=0, return_index=True)
+    return points[np.sort(keep)]
+
+
+def prepare_chamfer_reference(scan_points, voxel=0.05):
+    """Prepare one fixed reference set, independently of any reconstruction.
+
+    The full supplied evaluation scan is voxel-downsampled once. Both Chamfer
+    directions use exactly this set; no prediction-dependent crop is applied.
+    """
+    from scipy.spatial import cKDTree
+    scan = np.asarray(scan_points, dtype=float)
+    if scan.ndim != 2 or scan.shape[1] != 3 or not len(scan):
+        raise ValueError("reference scan must be nonempty (N, 3)")
+    if not np.isfinite(scan).all() or voxel <= 0:
+        raise ValueError("reference must be finite and voxel size positive")
+    reference = voxel_downsample(scan, voxel)
+    return reference, cKDTree(reference)
+
+
+def chamfer_distance(points, scan_points=None, scan_tree=None, voxel=0.05,
+                     reference=None):
+    """Unsquared symmetric mean NN distance to one fixed full reference set.
+
+    C(P,S) = (mean_p min_s ||p-s|| + mean_s min_p ||s-p||) / 2.
+    Pass the same prepared (S, tree) as reference for every method.
+    scan_tree is accepted for compatibility with callers caching a full-scan
+    tree, but is not used as a different set for one direction.
+    Empty predictions have infinite distance; invalid coordinates are rejected.
+    """
+    from scipy.spatial import cKDTree
+    points = np.asarray(points, dtype=float)
+    if points.size == 0:
+        points = points.reshape(0, 3)
+    if points.ndim != 2 or points.shape[1] != 3 or not np.isfinite(points).all():
+        raise ValueError("predicted points must be finite (N, 3)")
+    fixed, tree = reference if reference is not None else prepare_chamfer_reference(
+        scan_points, voxel)
+    if not len(fixed):
+        raise ValueError("empty reference")
+    if not len(points):
+        accuracy = completeness = np.array([float("inf")])
+    else:
+        accuracy, _ = tree.query(points)
+        completeness, _ = cKDTree(points).query(fixed)
+    return {
+        "chamfer": float((accuracy.mean() + completeness.mean()) / 2),
+        "accuracy_mean": float(accuracy.mean()),
+        "accuracy_median": float(np.median(accuracy)),
+        "completeness_mean": float(completeness.mean()),
+        "completeness_median": float(np.median(completeness)),
+        "n_scan_points": int(len(fixed)),
+        "reference_protocol": "full_evaluation_scan_voxel_0.05m_no_prediction_crop",
+    }
+
+
 def format_evaluation(evaluation, units="m"):
     position = evaluation["position_error"]
     rotation = evaluation["rotation_error_deg"]
