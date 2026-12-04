@@ -10,8 +10,11 @@
   "words_outside_horizontal_margins": 0,
   "submission_markers_checked": true,
   "all_pages_rendered_and_reviewed": true,
-  "pdf_sha256": "5d3d8a36e5f9dbbff51a603eb60ac38120ffe7a8bef5589b8a0dcb93b55391ca",
+  "pdf_sha256": "ad9b3d04f2812ed1777e3cc059f7f58dd40ee955926888e0b7fccc471d28bad1",
   "title_page_checked": true,
   "github_project_link": "https://github.com/Saumya-svm/sfm",
-  "visible_ai_tool_draft_markers": []
+  "visible_ai_tool_draft_markers": [],
+  "guide_text_fixes_verified": true,
+  "new_experiments_for_fixes": 0,
+  "stale_reconstruction_panel_removed": true
 }

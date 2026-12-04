@@ -79,7 +79,7 @@ def main():
                             ('Median reprojection error (px)', 'reprojection_median_px', '.3f')]:
         geometry.append([label] + [format(r[key], fmt) for r in seeds])
     table('seed_geometry', 'lrr', r'Metric & Selected $(26,27)$ & Narrow $(0,24)$', geometry,
-          'Two-view geometry before incremental reconstruction and BA. The narrow pair uses relaxed parallax thresholds.', 'tab:seed_geometry')
+          'Two-view geometry before incremental reconstruction and BA; one initialisation per pair. The narrow pair uses relaxed parallax thresholds.', 'tab:seed_geometry')
 
     mainrows = []
     for schedule in ['none', 'end']:

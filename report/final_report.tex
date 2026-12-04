@@ -24,7 +24,7 @@
 \maketitle
 
 \begin{abstract}
-We implement an incremental structure-from-motion pipeline using SIFT matching, two-view initialisation, PnP registration, triangulation and bundle adjustment (BA). We evaluate seed geometry, BA schedules, seed quality, calibration and image order on the 38-image ETH3D courtyard scene, with COLMAP as an external baseline. End-only BA reduces median camera-position error from \BasePosition{} to \EndPosition{} cm over five runs. Frequent BA helps weak seeds that can grow, but cannot recover a seed with too little support to register further images. Estimated calibration increases camera error despite a small focal-length difference. Exhaustive matching registers all images under the tested permutations, while sequential matching loses coverage. Low seed reprojection error alone does not establish accurate geometry.
+We implement an incremental structure-from-motion pipeline using SIFT matching, two-view initialisation, PnP registration, triangulation and bundle adjustment (BA). We evaluate seed geometry, BA schedules, seed quality, calibration and image order on the 38-image ETH3D courtyard scene, with COLMAP as an external baseline. End-only BA reduces median camera-position error from \BasePosition{} to \EndPosition{} cm over five runs. Frequent BA helps weak seeds that can grow, but cannot recover a seed with too little support to register further images. Estimated calibration increases camera error; the principal point fixed at image centre is a possible contributor. Exhaustive matching registers all images under the tested permutations, while sequential matching loses coverage. Low seed reprojection error alone does not establish accurate geometry.
 \end{abstract}
 
 \section{Introduction}
@@ -67,7 +67,7 @@ Candidate pairs are ranked by the number of verified matches belonging to consis
 
 Triangulated points must be finite, lie in front of both cameras, have at most 2 pixels of reprojection error in each view, and have a ray angle of at least $2^\circ$. A pair passes if at least 20 points remain and their median triangulation angle is at least $3^\circ$.
 
-Among the first ten ranked candidates that pass, we select the pair with the highest quality
+Of the first ten candidates tried, we keep those that pass and select the pair with the highest quality
 \begin{equation}
  q=N_{\mathrm{points}}\min(\theta_{\mathrm{median}}/16^\circ,1).
  \label{eq:seed}
@@ -130,7 +130,7 @@ Table~\ref{tab:seed_geometry} evaluates the two-view reconstructions before BA. 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=.84\linewidth]{seed_good_bad.png}
-\caption{The selected seed has wider geometric support than the forced narrow seed. Blue: seed points; grey: laser scan; triangles: cameras. Reference poses and true baselines place the clouds in a common metric frame for this illustration only.}
+\caption{One initialisation per pair: the selected seed has wider geometric support than the forced narrow seed. Blue: seed points; grey: laser scan; triangles: cameras. Reference poses and true baselines place the clouds in a common metric frame for this illustration only.}
 \label{fig:seed_geometry}
 \end{figure}
 
@@ -139,7 +139,7 @@ All methods in Table~\ref{tab:main} register 38 images. End-only BA reduces our 
 \input{tables/main.tex}
 
 \subsection{Bundle Adjustment Schedule}
-The schedules perform zero, one, eight and 36 adjustments as 36 images are added to the seed. Figure~\ref{fig:ba_schedule} shows all five runs for each schedule. End-only BA obtains much of the position improvement; more frequent BA reduces median position error further. Maximum position error and point-to-scan distance do not improve consistently with frequency (Appendix~\ref{app:schedules}). Frequent BA also gives no consistent rotation advantage across the schedules.
+The schedules perform zero, one, eight and 36 adjustments as 36 images are added to the seed. Figure~\ref{fig:ba_schedule} shows all five runs for each schedule. End-only BA obtains much of the position improvement; more frequent BA reduces median position error further. Maximum position error and point-to-scan distance do not improve consistently with frequency (Appendix~\ref{app:schedules}). Both frequent schedules improve median rotation error over end-only BA: $0.042^\circ$ falls to $0.025^\circ$ every five images and $0.028^\circ$ every image. Every-image BA is therefore not best on every metric.
 
 \begin{figure}[htbp]
 \centering
@@ -159,7 +159,7 @@ Table~\ref{tab:seed_groups} tests whether the BA schedule matters more for weak 
 These results show that the required BA frequency depends on the initial geometry.
 
 \subsection{Ground-Truth versus Estimated Intrinsics}
-COLMAP's estimated focal length differs from the mean supplied value by \FocalDifference{}\%, and its principal point differs by \PrincipalDifference{} pixels. Table~\ref{tab:intrinsics} shows that this small parameter difference still accompanies larger camera errors. With end-only BA, median position error is \CalibrationSuppliedEndPosition{} cm with supplied intrinsics and \EstimatedEndPosition{} cm with the estimate. BA does not remove the effect of fixed calibration. The large gap between mean and median point-to-scan distances shows that the clouds retain distant outliers. The experiment changes per-image versus shared calibration and the inputs to geometric verification together, so it does not isolate focal length or principal point alone.
+COLMAP's estimated focal length differs from the mean supplied value by \FocalDifference{}\%, and its principal point differs by \PrincipalDifference{} pixels at the 0.25 working resolution (about 15 pixels at full size). The principal point is fixed at image centre, rather than estimated. Its offset is a possible contributor to the larger camera errors in Table~\ref{tab:intrinsics}. With end-only BA, median position error is \CalibrationSuppliedEndPosition{} cm with supplied intrinsics and \EstimatedEndPosition{} cm with the estimate. BA does not remove the effect of fixed calibration. The large gap between mean and median point-to-scan distances shows that the clouds retain distant outliers. The experiment changes per-image versus shared calibration and the inputs to geometric verification together, so it does not isolate focal length or principal point alone.
 \input{tables/intrinsics.tex}
 
 \subsection{Image Order}
@@ -191,14 +191,13 @@ Table~\ref{tab:top10} compares the first ten candidates ranked by track-linked m
 \input{tables/ba_schedule.tex}
 
 \clearpage
-\section{Reconstruction Overview}
+\section{Reference Scene Overview}
 \label{app:overview}
-Figure~\ref{fig:scene} shows the reference scene and the sparse reconstruction without BA. The quantitative BA comparison is in Figure~\ref{fig:ba_schedule} and Tables~\ref{tab:main} and~\ref{tab:ba_schedule}.
+Figure~\ref{fig:scene} shows the reference cameras and laser scan for courtyard. Reconstruction accuracy is evaluated in Figure~\ref{fig:ba_schedule} and Tables~\ref{tab:main} and~\ref{tab:ba_schedule}.
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=.43\linewidth]{cameras.png}\hfill
-\includegraphics[width=.48\linewidth]{reconstruction.png}
-\caption{Reference cameras and laser scan (left), and sparse reconstruction without BA (right).}
+\includegraphics[width=.58\linewidth]{cameras.png}
+\caption{Reference camera positions and laser scan for the 38-image courtyard scene. This is a reference overview, not an estimated reconstruction.}
 \label{fig:scene}
 \end{figure}
 \end{document}
