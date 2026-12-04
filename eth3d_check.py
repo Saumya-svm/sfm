@@ -376,9 +376,7 @@ def main():
     for attempt in diagnostics["attempts"]:
         quality = "-" if attempt["quality"] is None else f"{attempt['quality']:.1f}"
         print(
-            f"  {str(attempt['pair']):10} score {attempt['score']:7.1f} "
-            f"H ratio {attempt['homography_ratio']:.2f} "
-            f"spread {attempt['homography_spread']:.2f} "
+            f"  {str(attempt['pair']):10} score {attempt['score']:7.0f} "
             f"quality {quality:>7} {attempt['failure'] or ''}"
         )
 

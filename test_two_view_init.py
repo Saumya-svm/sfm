@@ -217,11 +217,11 @@ class SeedSelectionTests(unittest.TestCase):
         self.assertIsNotNone(diagnostics["attempts"][0]["failure"])
 
 
-    def test_flat_scene_ranks_the_pair_with_real_motion_first(self):
+    def test_flat_scene_rejects_the_pair_with_too_little_motion(self):
         _, _, seed_pair, diagnostics = initialize(flat_scene())
         self.assertIn(2, seed_pair)
-        self.assertIn(2, diagnostics["attempts"][0]["pair"])
-        self.assertGreater(diagnostics["attempts"][0]["score"], 100)
+        failures = {a["pair"]: a["failure"] for a in diagnostics["attempts"]}
+        self.assertIsNotNone(failures[(0, 1)])  # too little parallax: no points survive
 
     def test_compares_valid_pairs_rather_than_taking_the_first(self):
         scene = make_scene()

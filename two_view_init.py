@@ -28,7 +28,6 @@ class InitConfig:
     min_seed_matches: int = 30  # track-linked matches a candidate pair must have
     min_seed_points: int = 20  # accepted 3D points a seed must produce
     min_median_angle_deg: float = 3.0  # median parallax a seed must have
-    min_homography_spread: float = 0.1  # below this, a homography means little motion
     max_seed_candidates: int = 10  # pairs to compare; more are tried only if all fail
     target_seed_angle_deg: float = 16.0  # parallax beyond this earns a seed no credit
     max_cycle_rotation_deg: float = 5.0  # disagreement with rotations via other images
@@ -99,8 +98,6 @@ def initialize_seed(K, keypoints, matches, tracks, config=None, seed_pair=None):
             {
                 "pair": candidate["pair"],
                 "score": candidate["score"],
-                "homography_ratio": candidate["homography_ratio"],
-                "homography_spread": candidate["homography_spread"],
                 "quality": result["stats"]["quality"] if succeeded else None,
                 "failure": result["failure"],
             }
@@ -292,19 +289,17 @@ def _track_ids_for_matches(pair_matches, image_i, image_j, tracks):
 
 
 def _rank_seed_candidates(K, keypoints, matches, tracks, config):
-    """Return the pairs worth trying, best first.
+    """Return the pairs worth trying, most track-linked matches first.
 
-    The score is tracked matches, reduced when a homography explains the pair
-    and is close to a pure rotation, which means the cameras barely moved. A
-    homography far from a rotation is not penalized: that is a flat scene seen
-    from two distinct positions, which still has parallax.
+    Pairs with too little motion are not ranked down here: they fail the
+    median triangulation angle check when reconstructed.
     """
     candidates = []
     for pair, pair_matches in matches.items():
         candidate = _make_candidate(pair, pair_matches, K, keypoints, tracks, config)
         if candidate["n_tracked"] >= config.min_seed_matches:
             candidates.append(candidate)
-    candidates.sort(key=lambda c: (c["score"], c["n_tracked"]), reverse=True)
+    candidates.sort(key=lambda c: c["score"], reverse=True)
     return candidates
 
 
@@ -332,8 +327,6 @@ def _make_candidate(pair, pair_matches, K, keypoints, tracks, config):
     pixels_j = keypoints[image_j][pair_matches[:, 1]]
     norm_i, norm_j = _normalize(pixels_i, K_i), _normalize(pixels_j, K_j)
     threshold = _normalized_threshold(K_i, K_j, config)
-    ratio, spread = _homography_evidence(norm_i, norm_j, threshold)
-    rotation_likeness = max(0.0, 1.0 - spread / config.min_homography_spread)
 
     return {
         "pair": pair,
@@ -343,34 +336,14 @@ def _make_candidate(pair, pair_matches, K, keypoints, tracks, config):
         "norm_i": norm_i,
         "norm_j": norm_j,
         "threshold": threshold,
-        "homography_ratio": ratio,
-        "homography_spread": spread,
         "n_tracked": n_tracked,
-        "score": n_tracked * (1.0 - ratio * rotation_likeness),
+        "score": n_tracked,
     }
 
 
 def _normalized_threshold(K_i, K_j, config):
     mean_focal = np.mean([K_i[0, 0], K_i[1, 1], K_j[0, 0], K_j[1, 1]])
     return config.ransac_threshold_px / mean_focal
-
-
-def _homography_evidence(norm_i, norm_j, threshold):
-    """Return the fraction of matches a homography explains, and its spread.
-
-    In normalized coordinates a pure rotation gives a homography whose singular
-    values are all equal, so the spread 1 - s_min / s_max is 0, and it grows with
-    the ratio of baseline to scene depth.
-    """
-    try:
-        H, mask = cv2.findHomography(norm_i, norm_j, cv2.RANSAC, threshold)
-    except cv2.error:
-        return 0.0, 1.0
-    if H is None or mask is None:
-        return 0.0, 1.0
-    singular_values = np.linalg.svd(H, compute_uv=False)
-    ratio = float(np.count_nonzero(mask)) / len(norm_i)
-    return ratio, float(1.0 - singular_values[-1] / singular_values[0])
 
 
 def _reconstruct_pair(candidate, K, config):
@@ -469,8 +442,6 @@ def _solve_pair(candidate, K, config):
             "n_after_cheirality": int(np.count_nonzero(positive_depth)),
             "n_after_reprojection": int(np.count_nonzero(low_error)),
             "n_points": n_points,
-            "homography_ratio": candidate["homography_ratio"],
-            "homography_spread": candidate["homography_spread"],
             "reprojection_error_px": _summary(kept_errors),
             "triangulation_angle_deg": _summary(angles[keep]),
             # One entry per kept point and view, for plotting.
@@ -550,8 +521,6 @@ def format_report(diagnostics):
         f"Seed pair:             {diagnostics['seed_pair']}",
         f"Pairs tried:           {len(diagnostics['attempts'])}",
         f"Seed quality:          {diagnostics['quality']:.1f}",
-        f"Homography ratio:      {diagnostics['homography_ratio']:.2f}",
-        f"Homography spread:     {diagnostics['homography_spread']:.2f}",
         f"Matches:               {diagnostics['n_matches']}",
         f"  linked to a track:   {diagnostics['n_tracked_matches']}",
         f"  essential inliers:   {diagnostics['n_essential_inliers']}",
