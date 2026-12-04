@@ -1,0 +1,246 @@
+% Final report skeleton. Limit: 8 pages + up to 2 appendix pages, excluding
+% references. "Limitations and Future Work" (no results allowed in it) does not
+% count toward the 8 pages. Save the PDF as <TeamNameWithNoSpaces>-Final.pdf.
+%
+% Framework draft: replace red TODO markers before submission.
+% Build on NLTM: ./report/build_report.sh
+% Budget: introduction/related work 1 page; formulation/method 2.5;
+% setup/results 4; conclusion 0.5; appendix at most 2 pages.
+% Recheck retained result values against source files before writing claims.
+% Runtime is pending isolated measurements.
+% Text marked TODO is for the team to write. Numbers in the tables come from
+% real runs (paths in the comment above each table); "--" means not run yet.
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.0cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small, skip=4pt}
+\graphicspath{{figures/}}
+
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Incremental Structure from Motion with Bundle Adjustment}
+\author{Team SMS\\\small\todo{full names and student IDs}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\todo{problem, what the pipeline does, dataset, headline numbers (with vs without BA, vs COLMAP), main findings}
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+\todo{problem and why it matters; what we built; list of contributions/findings, each pointing to a table}
+
+% ---------------------------------------------------------------------------
+\section{Related Work}
+% Midterm literature review can be condensed here. Add a BA reference
+% (triggs2000bundle is already in references.bib) and COLMAP for the comparison.
+\todo{Condense the midterm review: feature matching and robust estimation; calibrated two-view geometry; incremental SfM and COLMAP; bundle adjustment. Explain how prior work relates to our system.}
+% Bibliography scaffold: replace nocite with contextual citations as prose is added.
+\nocite{lowe2004distinctive,fischler1981ransac,nister2004efficient,hartley2004multiple,schonberger2016sfm,triggs2000bundle,schops2017eth3d}
+
+% ---------------------------------------------------------------------------
+\section{Problem Formulation}
+% Notation, world-to-camera convention X_cam = R X + t, projection, gauge
+% (7 DOF similarity), assumptions (pinhole, known/estimated intrinsics, static scene).
+\todo{Define inputs, outputs, observations, world-to-camera convention, projection, robust reprojection objective, similarity ambiguity and gauge fixing. State the static-scene assumptions and treatment of intrinsics.}
+
+% ---------------------------------------------------------------------------
+\section{Method}
+\label{sec:method}
+\subsection{Pipeline Overview}
+\todo{Describe the data flow: images and intrinsics; SIFT features; pairwise matching and geometric verification; conflict-free tracks; two-view seed; repeated camera registration and triangulation; bundle adjustment and filtering; output camera poses and sparse points. Ground truth is used only for evaluation.}
+% Add a pipeline diagram only once its asset exists.
+
+\subsection{Feature Extraction and Matching}
+\todo{SIFT, ratio test, mutual check, essential-matrix RANSAC, tracks}
+
+\subsection{Two-View Initialisation}
+\todo{Describe candidate ranking, five-point RANSAC, pose disambiguation, Sampson refinement, triangulation, filters, rotation-cycle and other-view checks. Separate pre-solve candidate ranking from post-triangulation seed quality. Give the actual settings.}
+
+\subsection{Incremental Registration}
+\todo{Describe next-image selection, 2D--3D correspondences, P3P-RANSAC, pose refinement, observations, triangulation and retriangulation, filters, retries and stopping criteria.}
+
+\subsection{Bundle Adjustment}
+% Facts about the implementation (bundle_adjustment.py, incremental_sfm.py):
+%  - residual: pixel reprojection error over all observations, per-image K
+%  - parameters: per-camera rotation update (axis-angle on top of current R) + t, all points
+%  - loss: Huber, f_scale = 2 px (1 px stalled the solver on courtyard)
+%  - solver: scipy least_squares, trust-region reflective, sparse Jacobian
+%    (each residual depends on 6 camera + 3 point parameters), x_scale='jac', max 200 evals
+%  - gauge (7 DOF): first seed camera fixed (6), largest |t| coordinate of the second seed camera fixed (scale)
+%  - after BA: drop observations > 2 px or behind the camera; delete points with < 2 views
+%    or too small a triangulation angle
+%  - schedules: none / at the end / every k registered images (+ at the end)
+\todo{objective, parameterisation, gauge, robust loss, filtering after BA, schedules}
+
+% ---------------------------------------------------------------------------
+\section{Experimental Setup}
+\subsection{Dataset and Preprocessing}
+\todo{Describe ETH3D courtyard, image count and resizing, intrinsic scaling, scan coverage, and evaluation-only ground truth. Include additional scenes only if results exist.}
+\subsection{Evaluation Metrics}
+\todo{Define registered images, point count, reprojection error, camera position and rotation error after Sim(3) alignment, one-way point-to-scan distance, and symmetric Chamfer distance. Specify units, mean/median, squared/unsquared distances, scan cropping and downsampling. One-way distance is not Chamfer.}
+\subsection{Baselines and Controlled Comparisons}
+\todo{Define no BA, BA variants and COLMAP reference. State resolution, intrinsics, feature and match inputs, filtering and differences between systems. Hold other settings fixed within each ablation.}
+\subsection{Reproducibility}
+\todo{Record code revision, dependencies, commands, seeds, repetitions, aggregation and variability. Distinguish single midterm runs from repeated final experiments. For timing, state hardware, timed stages, caching and isolation.}
+
+% ---------------------------------------------------------------------------
+\section{Results}
+
+\subsection{Main Result}
+\todo{Compare completeness, camera accuracy and point quality under a common protocol. Add registered images, point count, reprojection and scan distance to this table or a companion table.}
+% Fill from the baseline run, the BA "end" run and Burrala's COLMAP row.
+\begin{table}[h]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Method & Pos.\ median (cm) & Pos.\ max (cm) & Rot.\ median ($^\circ$) & Chamfer (cm) \\
+\midrule
+Ours, no BA        & 1.25 & 6.80 & 0.075 & -- \\
+Ours, BA at end    & 0.60 & 3.44 & 0.033 & -- \\
+COLMAP             & --   & --   & --    & -- \\
+\bottomrule
+\end{tabular}
+\caption{Main comparison scaffold. Existing draft values are retained; COLMAP and Chamfer entries await integration.}
+\label{tab:main}
+\end{table}
+
+\subsection{Bundle Adjustment Schedule}
+% results: /home/saumya/mr/eth3d/full_run/results/courtyard_ba_ablation.json
+% medians over 5 runs (random_seed 0-4), seed (26, 27). Runtimes measured with
+% other jobs running in parallel -- rerun alone before reporting them.
+\begin{table}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Schedule & BA runs & Reproj.\ (px) & Pos.\ med (cm) & Pos.\ max (cm) & Rot.\ med ($^\circ$) & Scan med (cm) & Time (s) \\
+\midrule
+None          & 0  & 0.181 & 1.25 & 6.80 & 0.075 & 1.71 & -- \\
+At end        & 1  & 0.164 & 0.60 & 3.44 & 0.033 & 1.42 & -- \\
+Every 5 + end & 8  & 0.164 & 0.63 & 3.96 & 0.026 & 1.45 & -- \\
+Every image   & 36 & 0.164 & 0.59 & 4.17 & 0.025 & 1.54 & -- \\
+\bottomrule
+\end{tabular}}
+\caption{BA schedules, retaining the earlier five-run summaries. Runtime awaits isolated measurements; concurrent-job timings are excluded.}
+\label{tab:ba_schedule}
+\end{table}
+\todo{analysis}
+
+\subsection{Seed Quality and Bundle Adjustment}
+% results: courtyard_ba_ablation.json (good) and courtyard_seed_0_24_ba_ablation.json (bad,
+% POOR_SEED_CONFIG); medians over 5 runs. All runs registered 38/38 images.
+\begin{table}[h]
+\centering
+\begin{tabular}{llcccc}
+\toprule
+Seed & BA & Pos.\ med (cm) & Pos.\ max (cm) & Rot.\ med ($^\circ$) & Scan med (cm) \\
+\midrule
+Good (26, 27) & None        & 1.25 & 6.80 & 0.075 & 1.71 \\
+Bad (0, 24)   & None        & 2.55 & 5.51 & 0.175 & 2.73 \\
+Good (26, 27) & At end      & 0.60 & 3.44 & 0.033 & 1.42 \\
+Bad (0, 24)   & At end      & 1.00 & 4.73 & 0.051 & 1.69 \\
+Good (26, 27) & Every image & 0.59 & 4.17 & 0.025 & 1.54 \\
+Bad (0, 24)   & Every image & 0.58 & 4.27 & 0.026 & 1.52 \\
+\bottomrule
+\end{tabular}
+\caption{Seed and BA comparison, retaining earlier five-run summaries. The forced poor seed uses relaxed checks; account for this in the analysis.}
+\label{tab:seed_ba}
+\end{table}
+\todo{analysis}
+
+\subsection{Ground-Truth vs Estimated Intrinsics}
+\todo{Integrate Burrala's results. Explain estimation and whether intrinsics stay fixed or are optimised in BA. Control other settings and report variability.}
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{llccc}
+\toprule
+Intrinsics & BA & Registered & Position (cm) & Chamfer (cm) \\
+\midrule
+Ground truth & None & -- & -- & -- \\
+Estimated & None & -- & -- & -- \\
+Ground truth & At end & -- & -- & -- \\
+Estimated & At end & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{Intrinsics comparison template; measurements and aggregation pending.}
+\label{tab:intrinsics}
+\end{table}
+
+\subsection{Sequential vs Shuffled Image Order}
+\todo{Integrate Muskan's results. Define input permutation versus forced registration order, and interactions with automatic seed and next-image selection. Report permutation seeds and variability with and without BA.}
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{llccc}
+\toprule
+Order & BA & Registered & Position (cm) & Chamfer (cm) \\
+\midrule
+Sequential & None & -- & -- & -- \\
+Shuffled & None & -- & -- & -- \\
+Sequential & At end & -- & -- & -- \\
+Shuffled & At end & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\caption{Image-order comparison template; measurements and aggregation pending.}
+\label{tab:image_order}
+\end{table}
+\subsection{Qualitative Results and Failure Analysis}
+\todo{Show reconstruction and aligned cameras, registration-order drift, and difficult geometry. Explain tradeoffs using evidence. Place secondary threshold and parallax diagnostics in the appendix if space allows.}
+
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+\todo{Summarise the system and supported findings, with scope limited to the tested scenes.}
+
+% ---------------------------------------------------------------------------
+\clearpage
+% Flush result floats before the discussion-only section.
+\section{Limitations and Future Work}
+\todo{Discuss scope, assumptions, unresolved issues and future extensions. Include no new results, numeric findings, tables or plots. Keep this section immediately before references.}
+
+\clearpage
+\bibliographystyle{plain}
+\bibliography{../references}
+
+% ---------------------------------------------------------------------------
+\clearpage
+\appendix
+\section{Bundle Adjustment on the Top-10 Seed Candidates}
+% results: /home/saumya/mr/eth3d/full_run/results/courtyard_top10_seeds_ba.json
+% medians over 3 runs; all registered 38/38. Sorted by position median with BA at end.
+\begin{table}[h]
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Pair & Score rank & Passed checks & Pos.\ med (cm) & Pos.\ max (cm) & Scan med (cm) & BA gain \\
+ & & & none $\to$ end & none $\to$ end & none $\to$ end & \\
+\midrule
+(5, 6)   & 7  & yes & 1.33 $\to$ 0.61 & 6.3 $\to$ 4.0   & 2.85 $\to$ 1.41 & 2.2$\times$ \\
+(3, 4)   & 6  & yes & 1.14 $\to$ 0.61 & 8.4 $\to$ 3.7   & 1.71 $\to$ 1.48 & 1.9$\times$ \\
+(35, 36) & 3  & yes & 1.79 $\to$ 0.64 & 11.0 $\to$ 4.8  & 1.82 $\to$ 1.46 & 2.8$\times$ \\
+(26, 27) & 2  & yes & 1.43 $\to$ 0.65 & 6.8 $\to$ 4.2   & 1.95 $\to$ 1.42 & 2.2$\times$ \\
+(2, 3)   & 4  & yes & 1.80 $\to$ 0.75 & 11.9 $\to$ 3.5  & 2.19 $\to$ 1.57 & 2.4$\times$ \\
+(6, 7)   & 9  & yes & 2.23 $\to$ 0.78 & 9.7 $\to$ 4.1   & 2.63 $\to$ 1.67 & 2.9$\times$ \\
+(34, 35) & 8  & yes & 1.81 $\to$ 0.82 & 6.4 $\to$ 6.2   & 2.18 $\to$ 1.60 & 2.2$\times$ \\
+(8, 9)   & 1  & yes & 1.96 $\to$ 0.82 & 11.0 $\to$ 4.0  & 2.20 $\to$ 1.57 & 2.4$\times$ \\
+(0, 1)   & 10 & yes & 1.83 $\to$ 0.91 & 10.8 $\to$ 4.3  & 2.05 $\to$ 1.65 & 2.0$\times$ \\
+(28, 29) & 5  & no  & 5.17 $\to$ 1.13 & 25.3 $\to$ 11.9 & 5.57 $\to$ 1.74 & 4.6$\times$ \\
+\bottomrule
+\end{tabular}}
+\caption{Top-10 seeds: earlier three-run summaries without BA and with BA at the end. Explain ranking and failed-check exceptions in the final analysis.}
+\label{tab:top10}
+\end{table}
+
+\section{Supplementary Diagnostics and Reproduction Details}
+\todo{Select useful midterm threshold/parallax diagnostics, per-run variability and exact reproduction commands within the two-page appendix limit. Remove this subsection if unused.}
+\end{document}

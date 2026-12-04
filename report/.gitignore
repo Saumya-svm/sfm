@@ -1,0 +1,5 @@
+# Intermediate PDF; submission copy is tracked as SMS-Final.pdf.
+/final_report.pdf
+*.synctex.gz
+*.xdv
+*.toc
